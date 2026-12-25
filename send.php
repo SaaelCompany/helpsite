@@ -79,7 +79,7 @@ if ($dryRun) {
 }
 
 // ---------- ОТПРАВКА ----------
-if (sendTicketMail($recipient, ticketSubject($ticket), $body, $email)) {
+if (sendTicketMail($recipient, ticketSubject($ticket), $body)) {
     echo json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']);
     logMessage("Успешно отправлено от $email, проект {$ticket['project']}, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
 } else {

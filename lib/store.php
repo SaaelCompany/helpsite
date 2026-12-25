@@ -90,11 +90,6 @@ function defaultSettings() {
         'siteUrl' => '',
         'recipient' => 'help@bzklinika.ru',
         'mailFromDomain' => '@bzklinika.ru',
-        'mailFrom' => '',
-        'smtpHost' => '',
-        'smtpPort' => '465',
-        'smtpUser' => '',
-        'smtpPassword' => '',
     ];
 }
 
@@ -104,7 +99,9 @@ function loadSettings() {
 }
 
 function saveSettings($settings) {
-    return writeJsonFile(dataDir() . '/settings.json', array_merge(defaultSettings(), $settings));
+    $clean = array_merge(defaultSettings(), $settings);
+    unset($clean['mailFrom'], $clean['smtpHost'], $clean['smtpPort'], $clean['smtpUser'], $clean['smtpPassword']);
+    return writeJsonFile(dataDir() . '/settings.json', $clean);
 }
 
 function publicSiteUrl() {
