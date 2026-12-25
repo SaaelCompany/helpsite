@@ -1,16 +1,12 @@
 <?php
-// Разрешаем только AJAX-запросы (можно удалить, если выдаёт 403)
-//if (empty($_SERVER['HTTP_X_REQUESTED_WITH']) || strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) != 'xmlhttprequest') {
-//    http_response_code(403);
-//    exit('Forbidden');
-//}
+header('Content-Type: application/json; charset=utf-8');
 
-header('Content-Type: application/json');
+require_once __DIR__ . '/lib/ticket.php';
+require_once __DIR__ . '/lib/store.php';
 
 // ---------- КОНФИГУРАЦИЯ ----------
-$recipient = 'help@bzklinika.ru';
-$allowedDomain = '@bzklinika.ru';
 $logFile = __DIR__ . '/logs/requests.log';
+$dryRun = getenv('HELPSITE_DRY_RUN') === '1';
 
 // Ваш SECRET KEY (если используете reCAPTCHA)
 $recaptchaSecret = '6Ld-2LAtAAAAAJgqkSzHvY-N8nHVFfQfQwomWg9i';
@@ -25,7 +21,7 @@ function logMessage($message) {
 
 // ---------- ПРОВЕРКА reCAPTCHA (если используется) ----------
 $recaptchaResponse = $_POST['g-recaptcha-response'] ?? '';
-if (!empty($recaptchaSecret) && !empty($recaptchaResponse)) {
+if (!$dryRun && !empty($recaptchaSecret) && !empty($recaptchaResponse)) {
     $verifyUrl = 'https://www.google.com/recaptcha/api/siteverify';
     $verifyData = [
         'secret' => $recaptchaSecret,
@@ -50,54 +46,48 @@ if (!empty($recaptchaSecret) && !empty($recaptchaResponse)) {
 }
 
 // ---------- ПОЛУЧЕНИЕ ДАННЫХ ----------
-$login = trim($_POST['login'] ?? '');
-$phone = trim($_POST['phone'] ?? '');
-$subject = trim($_POST['subject'] ?? '');
-$message = trim($_POST['message'] ?? '');
-$branch = trim($_POST['branch'] ?? '');
-$room = trim($_POST['room'] ?? '');
-
-// ---------- ВАЛИДАЦИЯ ----------
-$errors = [];
-if (empty($login)) {
-    $errors[] = 'Введите логин.';
-} elseif (!preg_match('/^[a-zA-Z0-9._-]+$/', $login)) {
-    $errors[] = 'Логин содержит недопустимые символы.';
-}
-if (empty($subject)) $errors[] = 'Введите тему заявки.';
-if (empty($message)) $errors[] = 'Введите текст заявки.';
-if (empty($branch)) $errors[] = 'Выберите филиал.';
-
+$ticket = collectTicket($_POST);
+$errors = validateTicket($ticket);
 if (!empty($errors)) {
     echo json_encode(['success' => false, 'message' => implode(' ', $errors)]);
     logMessage('Ошибка валидации: ' . implode(', ', $errors) . ' IP: ' . $_SERVER['REMOTE_ADDR']);
     exit;
 }
 
+$recipient = $ticket['recipient'];
+$allowedDomain = $ticket['mailFromDomain'] ?: '@bzklinika.ru';
+
 // ---------- ФОРМИРОВАНИЕ ПИСЬМА ----------
-$email = $login . $allowedDomain;
-
-// Кодируем тему письма в UTF-8 (RFC 2047)
-$fullSubject = "=?UTF-8?B?" . base64_encode("Заявка с сайта [$branch] — " . $subject) . "?=";
-
-$body = "Тема: $subject\n";
-$body .= "Email: $email\n";
-$body .= "Телефон: $phone\n";
-$body .= "Филиал: $branch\n";
-if (!empty($room)) $body .= "Кабинет: $room\n";
-$body .= "Сообщение:\n$message";
+$email = ticketEmail($ticket, $allowedDomain);
+$fullSubject = "=?UTF-8?B?" . base64_encode(ticketSubject($ticket)) . "?=";
+$body = ticketBody($ticket, $allowedDomain);
 
 $headers = "From: $email\r\n";
 $headers .= "Reply-To: $email\r\n";
 $headers .= "Content-Type: text/plain; charset=utf-8\r\n";
 $headers .= "MIME-Version: 1.0\r\n";
 
+if ($dryRun) {
+    $dir = dirname($logFile);
+    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    file_put_contents($dir . '/last-mail.json', json_encode([
+        'to' => $recipient,
+        'from' => $email,
+        'subject' => ticketSubject($ticket),
+        'body' => $body,
+        'parsed' => parseTicketBody($body),
+        'project' => $ticket['project'],
+    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    echo json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']);
+    logMessage("DRY RUN от $email, проект {$ticket['project']}, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
+    exit;
+}
+
 // ---------- ОТПРАВКА ----------
 if (mail($recipient, $fullSubject, $body, $headers)) {
     echo json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']);
-    logMessage("Успешно отправлено от $email, филиал $branch, IP: " . $_SERVER['REMOTE_ADDR']);
+    logMessage("Успешно отправлено от $email, проект {$ticket['project']}, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
 } else {
     echo json_encode(['success' => false, 'message' => 'Ошибка отправки письма. Попробуйте позже.']);
     logMessage("Ошибка mail() для $email, IP: " . $_SERVER['REMOTE_ADDR']);
 }
-?>

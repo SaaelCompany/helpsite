@@ -1,0 +1,9 @@
+logs/*
+!logs/.gitignore
+data/users.json
+data/settings.json
+data/card.json
+data/projects.json
+data/projects/
+data/uploads/
+data/*.tmp
