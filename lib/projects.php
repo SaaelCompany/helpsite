@@ -10,8 +10,23 @@ function projectDir($projectKey) {
     return dataDir() . '/projects/' . normalizeProjectKey($projectKey);
 }
 
+function transliterateProjectKey($key) {
+    $map = [
+        'а' => 'a', 'б' => 'b', 'в' => 'v', 'г' => 'g', 'д' => 'd', 'е' => 'e', 'ё' => 'e',
+        'ж' => 'zh', 'з' => 'z', 'и' => 'i', 'й' => 'y', 'к' => 'k', 'л' => 'l', 'м' => 'm',
+        'н' => 'n', 'о' => 'o', 'п' => 'p', 'р' => 'r', 'с' => 's', 'т' => 't', 'у' => 'u',
+        'ф' => 'f', 'х' => 'h', 'ц' => 'c', 'ч' => 'ch', 'ш' => 'sh', 'щ' => 'sch', 'ъ' => '',
+        'ы' => 'y', 'ь' => '', 'э' => 'e', 'ю' => 'yu', 'я' => 'ya',
+    ];
+    $key = mb_strtolower(trim((string)$key));
+    $key = strtr($key, $map);
+    $key = preg_replace('/[^a-z0-9_-]+/', '-', $key);
+    $key = trim($key, '-_');
+    return $key;
+}
+
 function normalizeProjectKey($key) {
-    $key = strtolower(trim((string)$key));
+    $key = transliterateProjectKey($key);
     $key = preg_replace('/\s+/', '', $key);
     return $key;
 }
@@ -129,6 +144,11 @@ function resolveProject($key) {
 }
 
 function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru') {
+    $name = trim((string)$name);
+    $key = trim((string)$key);
+    if ($key === '' && $name !== '') {
+        $key = $name;
+    }
     $project = normalizeProject([
         'key' => $key,
         'name' => $name,
@@ -136,7 +156,7 @@ function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru
         'mailFromDomain' => $mailFromDomain,
     ]);
     if (!$project) {
-        return 'Ключ проекта: латиница, цифры, дефис или подчёркивание, от 2 до 32 символов.';
+        return 'Ключ проекта: латиница или русское название, от 2 до 32 символов после преобразования.';
     }
     if ($project['name'] === '') {
         return 'Укажите название проекта.';
@@ -150,11 +170,15 @@ function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru
     $projects = loadProjects();
     $projects[] = $project;
     if (!saveProjects($projects)) {
-        return 'Не удалось сохранить проект.';
+        return 'Не удалось сохранить проект. Проверьте права на запись в папку data/.';
     }
     $dir = projectDir($project['key']);
-    if (!is_dir($dir)) {
-        mkdir($dir, 0755, true);
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return 'Проект создан, но не удалось создать папку справочника. Проверьте права на запись в папку data/.';
+    }
+    require_once __DIR__ . '/xlsx.php';
+    if (!is_file($dir . '/equipment.json') && !saveCatalog(emptyCatalog($project['key']), $project['key'])) {
+        return 'Проект создан, но не удалось создать пустой справочник. Проверьте права на запись в папку data/.';
     }
     return '';
 }

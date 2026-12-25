@@ -33,10 +33,12 @@
         return value + 'mm';
     }
 
-    function fieldText(asset, element) {
+    function fieldText(asset, element, placeholders) {
         if (element.kind === 'text') return element.text || '';
         if (element.kind === 'qr') return '';
-        return (asset && asset[element.token]) || FIELD_LABELS[element.token] || '';
+        const value = asset && asset[element.token] ? String(asset[element.token]) : '';
+        if (value) return value;
+        return placeholders ? (FIELD_LABELS[element.token] || '') : '';
     }
 
     function qrSvg(text) {
@@ -77,7 +79,7 @@
                         svg.style.height = '100%';
                     }
                 } else {
-                    item.textContent = fieldText(asset, element);
+                    item.textContent = fieldText(asset, element, !!opts.placeholders);
                 }
                 if (opts.editable) {
                     const handle = document.createElement('span');
@@ -152,6 +154,7 @@
         window.HelpCard.renderSheet(sheet, layout, SAMPLE, {
             editable: !preview,
             selectedId: preview ? '' : selectedId,
+            placeholders: true,
             ticketUrl: 'index.html?key=' + SAMPLE.key
         });
         widthRange.value = layout.width;

@@ -19,7 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_POST['mailFromDomain'] ?? '@bzklinika.ru'
         );
         if ($error === '') {
-            $ok = 'Проект добавлен.';
+            header('Location: catalog.php?project=' . urlencode(normalizeProjectKey($_POST['key'] !== '' ? $_POST['key'] : ($_POST['name'] ?? ''))));
+            exit;
         }
     } elseif ($action === 'update') {
         $error = updateProject(
@@ -73,8 +74,8 @@ adminHeader('Проекты', 'projects');
         <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
         <input type="hidden" name="action" value="create">
         <label for="key">Ключ проекта</label>
-        <input id="key" name="key" placeholder="например: clinic2" required>
-        <p class="muted" style="margin:-6px 0 12px">Латиница, цифры, дефис или подчёркивание. Ключ попадёт в QR.</p>
+        <input id="key" name="key" placeholder="например: clinic2 или Клиника на Ленина">
+        <p class="muted" style="margin:-6px 0 12px">Можно оставить пустым: ключ соберётся из названия. Русские буквы преобразуются в латиницу. Новый проект начинается с пустого справочника.</p>
         <label for="name">Название</label>
         <input id="name" name="name" placeholder="Название клиники или проекта" required>
         <label for="recipient">Почта, на которую поступают заявки</label>

@@ -168,5 +168,9 @@ function saveCatalog($catalog, $projectKey = null) {
     if (!is_dir($dir)) {
         mkdir($dir, 0755, true);
     }
-    return writeJsonFile($dir . '/equipment.json', $catalog);
+    $saved = writeJsonFile($dir . '/equipment.json', $catalog);
+    if ($saved) {
+        resetCatalogCache($projectKey);
+    }
+    return $saved;
 }
