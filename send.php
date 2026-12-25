@@ -5,9 +5,6 @@ require_once __DIR__ . '/lib/ticket.php';
 require_once __DIR__ . '/lib/store.php';
 
 // ---------- КОНФИГУРАЦИЯ ----------
-$settings = loadSettings();
-$recipient = $settings['recipient'] ?: 'help@bzklinika.ru';
-$allowedDomain = $settings['mailFromDomain'] ?: '@bzklinika.ru';
 $logFile = __DIR__ . '/logs/requests.log';
 $dryRun = getenv('HELPSITE_DRY_RUN') === '1';
 
@@ -57,6 +54,9 @@ if (!empty($errors)) {
     exit;
 }
 
+$recipient = $ticket['recipient'];
+$allowedDomain = $ticket['mailFromDomain'] ?: '@bzklinika.ru';
+
 // ---------- ФОРМИРОВАНИЕ ПИСЬМА ----------
 $email = ticketEmail($ticket, $allowedDomain);
 $fullSubject = "=?UTF-8?B?" . base64_encode(ticketSubject($ticket)) . "?=";
@@ -76,16 +76,17 @@ if ($dryRun) {
         'subject' => ticketSubject($ticket),
         'body' => $body,
         'parsed' => parseTicketBody($body),
+        'project' => $ticket['project'],
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     echo json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']);
-    logMessage("DRY RUN от $email, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
+    logMessage("DRY RUN от $email, проект {$ticket['project']}, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
     exit;
 }
 
 // ---------- ОТПРАВКА ----------
 if (mail($recipient, $fullSubject, $body, $headers)) {
     echo json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']);
-    logMessage("Успешно отправлено от $email, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
+    logMessage("Успешно отправлено от $email, проект {$ticket['project']}, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
 } else {
     echo json_encode(['success' => false, 'message' => 'Ошибка отправки письма. Попробуйте позже.']);
     logMessage("Ошибка mail() для $email, IP: " . $_SERVER['REMOTE_ADDR']);

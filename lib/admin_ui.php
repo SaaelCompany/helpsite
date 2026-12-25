@@ -5,6 +5,7 @@ function adminHeader($title, $active) {
     $name = $admin ? htmlspecialchars($admin['name'] ?: $admin['login'], ENT_QUOTES, 'UTF-8') : '';
     $items = [
         'index' => ['index.php', 'Обзор'],
+        'projects' => ['projects.php', 'Проекты'],
         'catalog' => ['catalog.php', 'Справочник'],
         'card' => ['card.php', 'Карточка'],
         'print' => ['print.php', 'Печать QR'],

@@ -157,7 +157,16 @@ function parseEquipmentWorkbook($path) {
     ];
 }
 
-function saveCatalog($catalog) {
-    require_once __DIR__ . '/store.php';
-    return writeJsonFile(catalogPath(), $catalog);
+function saveCatalog($catalog, $projectKey = null) {
+    require_once __DIR__ . '/catalog.php';
+    $projectKey = normalizeProjectKey($projectKey ?: defaultProjectKey());
+    if (!is_array($catalog)) {
+        return false;
+    }
+    $catalog['project'] = $projectKey;
+    $dir = projectDir($projectKey);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    return writeJsonFile($dir . '/equipment.json', $catalog);
 }

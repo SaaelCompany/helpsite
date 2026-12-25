@@ -34,9 +34,11 @@ if ($action === 'card' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 if ($action === 'search') {
     $query = trim((string)($_GET['q'] ?? ''));
+    $projectKey = requestedProjectKey($_GET);
     echo json_encode([
         'success' => true,
-        'assets' => searchAssets($query, 80),
+        'project' => $projectKey,
+        'assets' => searchAssets($query, 80, $projectKey),
         'siteUrl' => publicSiteUrl(),
     ], JSON_UNESCAPED_UNICODE);
     exit;

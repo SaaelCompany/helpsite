@@ -5,21 +5,40 @@ require_once dirname(__DIR__) . '/lib/catalog.php';
 require_once dirname(__DIR__) . '/lib/store.php';
 requireAdmin();
 
-$catalog = loadCatalog();
-$settings = loadSettings();
+$projects = loadProjects();
+$totalAssets = 0;
+foreach ($projects as $project) {
+    $catalog = loadCatalog($project['key']);
+    $totalAssets += (int)($catalog['count'] ?? count($catalog['assets']));
+}
 adminHeader('Обзор', 'index');
 ?>
 <div class="grid">
-    <div class="stat">Оборудование в справочнике<strong><?= (int)($catalog['count'] ?? count($catalog['assets'])) ?></strong></div>
+    <div class="stat">Проекты<strong><?= count($projects) ?></strong></div>
+    <div class="stat">Оборудование в справочниках<strong><?= $totalAssets ?></strong></div>
     <div class="stat">Администраторы<strong><?= usersCount() ?></strong></div>
-    <div class="stat">Почта Jira<strong style="font-size:16px"><?= h($settings['recipient']) ?></strong></div>
 </div>
 <div class="card">
-    <p>Jira доступна только по электронной почте. Сайт хранит справочник оборудования, печатает QR и отправляет заявку письмом.</p>
-    <p class="muted" style="margin-top:10px">Адрес QR: <?= h(publicSiteUrl()) ?>/index.html?key=BZSO-10</p>
+    <p>Jira доступна только по электронной почте. У каждого проекта свой ящик: заявка уходит на адрес проекта, к которому относится оборудование.</p>
+    <table style="margin-top:14px">
+        <thead><tr><th>Проект</th><th>Ключ</th><th>Почта заявок</th><th>Справочник</th></tr></thead>
+        <tbody>
+        <?php foreach ($projects as $project): ?>
+            <?php $catalog = loadCatalog($project['key']); ?>
+            <tr>
+                <td><?= h($project['name']) ?></td>
+                <td><?= h($project['key']) ?></td>
+                <td><?= h($project['recipient']) ?></td>
+                <td><?= (int)($catalog['count'] ?? count($catalog['assets'])) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <p class="muted" style="margin-top:10px">Адрес QR: <?= h(ticketUrlForKey('BZSO-10', defaultProjectKey())) ?></p>
 </div>
 <div class="card">
-    <a class="btn" href="catalog.php">Загрузить Excel</a>
+    <a class="btn" href="projects.php">Проекты и почта</a>
+    <a class="btn btn-secondary" href="catalog.php">Загрузить Excel</a>
     <a class="btn btn-secondary" href="card.php">Редактировать карточку</a>
     <a class="btn btn-secondary" href="print.php">Печать QR</a>
 </div>

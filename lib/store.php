@@ -68,6 +68,11 @@ function publicSiteUrl() {
     return $scheme . '://' . $host . $script;
 }
 
-function ticketUrlForKey($key) {
-    return publicSiteUrl() . '/index.html?key=' . rawurlencode($key);
+function ticketUrlForKey($key, $projectKey = '') {
+    $url = publicSiteUrl() . '/index.html?key=' . rawurlencode($key);
+    $projectKey = strtolower(trim((string)$projectKey));
+    if ($projectKey !== '') {
+        $url .= '&project=' . rawurlencode($projectKey);
+    }
+    return $url;
 }

@@ -1,25 +1,36 @@
 <?php
 
-function catalogPath() {
-    return dirname(__DIR__) . '/data/equipment.json';
+require_once __DIR__ . '/projects.php';
+
+function catalogPath($projectKey = null) {
+    $projectKey = normalizeProjectKey($projectKey ?: defaultProjectKey());
+    $path = projectDir($projectKey) . '/equipment.json';
+    if (!is_file($path) && $projectKey === 'bzso') {
+        $legacy = dirname(__DIR__) . '/data/equipment.json';
+        if (is_file($legacy)) {
+            return $legacy;
+        }
+    }
+    return $path;
 }
 
-function loadCatalog() {
-    static $catalog = null;
-    static $mtime = null;
-    $path = catalogPath();
+function loadCatalog($projectKey = null) {
+    static $cache = [];
+    $projectKey = normalizeProjectKey($projectKey ?: defaultProjectKey());
+    $path = catalogPath($projectKey);
     $currentMtime = is_file($path) ? filemtime($path) : 0;
-    if ($catalog !== null && $mtime === $currentMtime) {
-        return $catalog;
+    if (isset($cache[$projectKey]) && $cache[$projectKey]['mtime'] === $currentMtime) {
+        return $cache[$projectKey]['catalog'];
     }
-    $mtime = $currentMtime;
     if (!is_file($path)) {
-        $catalog = ['count' => 0, 'branches' => [], 'assets' => []];
+        $catalog = ['count' => 0, 'branches' => [], 'assets' => [], 'project' => $projectKey];
+        $cache[$projectKey] = ['mtime' => $currentMtime, 'catalog' => $catalog];
         return $catalog;
     }
     $decoded = json_decode(file_get_contents($path), true);
     if (!is_array($decoded)) {
-        $catalog = ['count' => 0, 'branches' => [], 'assets' => []];
+        $catalog = ['count' => 0, 'branches' => [], 'assets' => [], 'project' => $projectKey];
+        $cache[$projectKey] = ['mtime' => $currentMtime, 'catalog' => $catalog];
         return $catalog;
     }
     $catalog = $decoded;
@@ -29,6 +40,8 @@ function loadCatalog() {
     if (!isset($catalog['branches']) || !is_array($catalog['branches'])) {
         $catalog['branches'] = [];
     }
+    $catalog['project'] = $projectKey;
+    $cache[$projectKey] = ['mtime' => $currentMtime, 'catalog' => $catalog];
     return $catalog;
 }
 
@@ -42,20 +55,22 @@ function isValidAssetKey($key) {
     return (bool)preg_match('/^[A-Z0-9][A-Z0-9._-]{1,63}$/', $key);
 }
 
-function findAsset($key) {
+function findAsset($key, $projectKey = null) {
     $key = normalizeAssetKey($key);
     if ($key === '' || !isValidAssetKey($key)) {
         return null;
     }
-    $catalog = loadCatalog();
+    $catalog = loadCatalog($projectKey);
     if (!isset($catalog['assets'][$key]) || !is_array($catalog['assets'][$key])) {
         return null;
     }
-    return $catalog['assets'][$key];
+    $asset = $catalog['assets'][$key];
+    $asset['project'] = $catalog['project'];
+    return $asset;
 }
 
-function catalogBranches() {
-    $catalog = loadCatalog();
+function catalogBranches($projectKey = null) {
+    $catalog = loadCatalog($projectKey);
     $branches = [];
     foreach ($catalog['branches'] as $branch) {
         $branch = trim((string)$branch);
@@ -82,13 +97,13 @@ function branchFromSite($site) {
     return $parts[0];
 }
 
-function searchAssets($query, $limit = 50) {
+function searchAssets($query, $limit = 50, $projectKey = null) {
     $query = trim((string)$query);
-    $exact = $query !== '' ? findAsset($query) : null;
+    $exact = $query !== '' ? findAsset($query, $projectKey) : null;
     if ($exact) {
         return [publicAsset($exact)];
     }
-    $catalog = loadCatalog();
+    $catalog = loadCatalog($projectKey);
     $out = [];
     foreach ($catalog['assets'] as $asset) {
         if ($query !== '') {
@@ -97,6 +112,7 @@ function searchAssets($query, $limit = 50) {
                 continue;
             }
         }
+        $asset['project'] = $catalog['project'];
         $out[] = publicAsset($asset);
         if (count($out) >= $limit) {
             break;
@@ -109,7 +125,7 @@ function publicAsset($asset) {
     if (!is_array($asset)) {
         return null;
     }
-    $fields = ['key', 'name', 'type', 'status', 'site', 'branch', 'mol', 'issued', 'model', 'vendor', 'sn', 'room', 'inv'];
+    $fields = ['key', 'name', 'type', 'status', 'site', 'branch', 'mol', 'issued', 'model', 'vendor', 'sn', 'room', 'inv', 'project'];
     $out = [];
     foreach ($fields as $field) {
         $out[$field] = isset($asset[$field]) ? (string)$asset[$field] : '';

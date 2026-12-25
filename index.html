@@ -324,6 +324,17 @@
         <div id="assetCard" class="asset-card" aria-live="polite"></div>
 
         <form id="ticketForm" novalidate>
+            <div class="form-group" id="projectGroup">
+                <label for="project">Проект <span class="required">*</span></label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-briefcase"></i></span>
+                    <select id="project" name="project" required>
+                        <option value="">-- Выберите --</option>
+                    </select>
+                </div>
+                <div class="input-hint">У каждого проекта свой справочник и свой адрес, на который уходит заявка</div>
+            </div>
+
             <div class="form-group">
                 <label for="assetKey">Ключ оборудования</label>
                 <div class="input-wrapper">
@@ -340,7 +351,7 @@
                     <span class="input-icon"><i class="fas fa-user"></i></span>
                     <input type="text" id="login" name="login" placeholder="ivan.petrov" required>
                 </div>
-                <div class="input-hint">Введите только логин, домен <strong>@bzklinika.ru</strong> добавится автоматически</div>
+                <div class="input-hint">Введите только логин, домен <strong id="mailDomainHint">@bzklinika.ru</strong> добавится автоматически</div>
                 <div id="emailPreview" class="email-preview">Будет отправлено с: <strong id="fullEmailDisplay"></strong></div>
                 <div id="loginError" class="error-message"><i class="fas fa-exclamation-circle"></i> Логин должен содержать только буквы, цифры, точки, дефис или подчёркивание</div>
             </div>
@@ -427,10 +438,16 @@
             const branchSelect = document.getElementById('branch');
             const roomInput = document.getElementById('room');
             const subjectInput = document.getElementById('subject');
+            const projectSelect = document.getElementById('project');
+            const projectGroup = document.getElementById('projectGroup');
+            const mailDomainHint = document.getElementById('mailDomainHint');
             let loadedAsset = null;
             let lookupTimer = null;
             let autoBranch = '';
             let autoRoom = '';
+            let projects = [];
+            let mailDomain = '@bzklinika.ru';
+            let lockProject = false;
             const defaultSubjectPlaceholder = subjectInput.placeholder;
 
             function resetAutoFill() {
@@ -448,6 +465,41 @@
             function queryKey() {
                 const params = new URLSearchParams(window.location.search);
                 return (params.get('key') || params.get('k') || params.get('asset') || '').trim();
+            }
+
+            function queryProject() {
+                const params = new URLSearchParams(window.location.search);
+                return (params.get('project') || params.get('p') || '').trim().toLowerCase();
+            }
+
+            function currentProject() {
+                return projects.find(function(item) { return item.key === projectSelect.value; }) || null;
+            }
+
+            function applyProject(project) {
+                if (!project) return;
+                projectSelect.value = project.key;
+                mailDomain = project.mailFromDomain || '@bzklinika.ru';
+                mailDomainHint.textContent = mailDomain;
+                if (loginInput.value.trim()) {
+                    fullEmailSpan.textContent = loginInput.value.trim() + mailDomain;
+                    previewDiv.style.display = 'block';
+                }
+            }
+
+            function fillProjects(list, selected) {
+                projects = list || [];
+                projectSelect.innerHTML = '<option value="">-- Выберите --</option>';
+                projects.forEach(function(project) {
+                    const option = document.createElement('option');
+                    option.value = project.key;
+                    option.textContent = project.name;
+                    projectSelect.appendChild(option);
+                });
+                const preferred = projects.find(function(item) { return item.key === selected; }) || (projects.length === 1 ? projects[0] : null);
+                if (preferred) applyProject(preferred);
+                projectGroup.style.display = projects.length > 1 ? '' : 'none';
+                if (lockProject) projectSelect.disabled = true;
             }
 
             function escapeHtml(value) {
@@ -491,6 +543,10 @@
                         return '<div><span>' + escapeHtml(row[0]) + ':</span> ' + escapeHtml(row[1]) + '</div>';
                     }).join('') + '</div>'
                     + '<div class="asset-note">Эти сведения уйдут в заявку вместе с вашим описанием.</div>';
+                if (asset.project) {
+                    const project = projects.find(function(item) { return item.key === asset.project; });
+                    if (project) applyProject(project);
+                }
                 if (asset.branch) {
                     setBranch(asset.branch);
                     autoBranch = asset.branch;
@@ -534,9 +590,14 @@
                 assetKeyInput.value = key.toUpperCase();
                 if (lockField) assetKeyInput.readOnly = true;
                 try {
-                    const response = await fetch('asset.php?key=' + encodeURIComponent(key));
+                    const projectQuery = projectSelect.value ? '&project=' + encodeURIComponent(projectSelect.value) : '';
+                    const response = await fetch('asset.php?key=' + encodeURIComponent(key) + projectQuery);
                     const result = await response.json();
                     if (result.success && result.asset) {
+                        if (result.project) {
+                            const project = projects.find(function(item) { return item.key === result.project; });
+                            if (project) applyProject(project);
+                        }
                         renderAsset(result.asset);
                     } else {
                         renderMissing(key.toUpperCase(), result.message);
@@ -556,7 +617,7 @@
             loginInput.addEventListener('input', function() {
                 const login = this.value.trim();
                 if (login.length > 0) {
-                    const full = login + '@bzklinika.ru';
+                    const full = login + mailDomain;
                     fullEmailSpan.textContent = full;
                     previewDiv.style.display = 'block';
                     const valid = /^[a-zA-Z0-9._-]+$/.test(login);
@@ -586,10 +647,18 @@
                 }
                 recaptchaError.style.display = 'none';
 
+                if (!projectSelect.value) {
+                    alertBox.className = 'alert alert-error show';
+                    alertBox.textContent = 'Выберите проект.';
+                    projectSelect.focus();
+                    return;
+                }
+
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Отправка...';
 
                 const formData = new FormData(form);
+                formData.append('project', projectSelect.value);
                 formData.append('action', 'send');
                 formData.append('g-recaptcha-response', recaptchaResponse);
 
@@ -605,9 +674,11 @@
                         alertBox.textContent = result.message || 'Заявка успешно отправлена!';
                         const savedKey = assetKeyInput.value;
                         const savedReadonly = assetKeyInput.readOnly;
+                        const savedProject = projectSelect.value;
                         form.reset();
                         previewDiv.style.display = 'none';
                         if (window.grecaptcha) grecaptcha.reset();
+                        fillProjects(projects, savedProject);
                         if (savedKey) {
                             assetKeyInput.value = savedKey;
                             assetKeyInput.readOnly = savedReadonly;
@@ -615,6 +686,7 @@
                         } else {
                             clearAsset();
                         }
+                        if (lockProject) projectSelect.disabled = true;
                     } else {
                         alertBox.className = 'alert alert-error show';
                         alertBox.textContent = result.message || 'Ошибка при отправке. Попробуйте позже.';
@@ -635,10 +707,30 @@
                 if (recaptchaBox) recaptchaBox.style.display = 'none';
             }
 
-            const initialKey = queryKey();
-            if (initialKey) {
-                lookupAsset(initialKey, true);
+            projectSelect.addEventListener('change', function() {
+                const project = currentProject();
+                if (project) applyProject(project);
+                const value = assetKeyInput.value.trim();
+                if (value) lookupAsset(value, assetKeyInput.readOnly);
+            });
+
+            async function bootForm() {
+                const initialProject = queryProject();
+                const initialKey = queryKey();
+                lockProject = Boolean(initialProject);
+                try {
+                    const response = await fetch('asset.php?projects=1');
+                    const result = await response.json();
+                    fillProjects(result.projects || [], initialProject || result.default || '');
+                } catch (error) {
+                    fillProjects([{ key: 'bzso', name: 'Будь Здоров', mailFromDomain: '@bzklinika.ru' }], initialProject || 'bzso');
+                }
+                if (initialKey) {
+                    lookupAsset(initialKey, true);
+                }
             }
+
+            bootForm();
         })();
     </script>
 </body>

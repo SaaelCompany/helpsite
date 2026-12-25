@@ -10,10 +10,7 @@ $settings = loadSettings();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireCsrf();
     $settings['siteUrl'] = trim((string)($_POST['siteUrl'] ?? ''));
-    $settings['recipient'] = trim((string)($_POST['recipient'] ?? ''));
-    if ($settings['recipient'] === '' || !filter_var($settings['recipient'], FILTER_VALIDATE_EMAIL)) {
-        $error = 'Укажите корректный адрес почты Jira.';
-    } elseif ($settings['siteUrl'] !== '' && !filter_var($settings['siteUrl'], FILTER_VALIDATE_URL)) {
+    if ($settings['siteUrl'] !== '' && !filter_var($settings['siteUrl'], FILTER_VALIDATE_URL)) {
         $error = 'Адрес сайта для QR указан неверно.';
     } elseif (!saveSettings($settings)) {
         $error = 'Не удалось сохранить настройки.';
@@ -32,9 +29,11 @@ adminHeader('Настройки', 'settings');
         <label for="siteUrl">Публичный адрес сайта для QR</label>
         <input id="siteUrl" name="siteUrl" placeholder="https://help.example.ru" value="<?= h($settings['siteUrl']) ?>">
         <p class="muted" style="margin:-6px 0 12px">Этот адрес попадёт в QR. Если поле пустое, берётся текущий адрес сайта.</p>
-        <label for="recipient">Почта Jira</label>
-        <input id="recipient" name="recipient" value="<?= h($settings['recipient']) ?>" required>
         <button type="submit">Сохранить</button>
     </form>
+</div>
+<div class="card">
+    <p>Почта, на которую поступают заявки, задаётся отдельно для каждого проекта.</p>
+    <p style="margin-top:12px"><a class="btn" href="projects.php">Открыть проекты</a></p>
 </div>
 <?php adminFooter(); ?>

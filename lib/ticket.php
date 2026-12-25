@@ -14,7 +14,21 @@ function collectTicket($source) {
     $branch = ticketField($source, 'branch');
     $room = ticketField($source, 'room');
     $key = normalizeAssetKey(ticketField($source, 'key'));
-    $asset = $key !== '' ? findAsset($key) : null;
+    $projectKey = normalizeProjectKey(ticketField($source, 'project'));
+    $asset = null;
+
+    if ($key !== '') {
+        list($foundProject, $foundAsset) = findAssetProject($key, $projectKey);
+        if ($foundAsset) {
+            $projectKey = $foundProject;
+            $asset = $foundAsset;
+        }
+    }
+
+    $project = resolveProject($projectKey);
+    if ($project) {
+        $projectKey = $project['key'];
+    }
 
     if ($asset) {
         if ($branch === '' && !empty($asset['branch'])) {
@@ -33,12 +47,21 @@ function collectTicket($source) {
         'branch' => $branch,
         'room' => $room,
         'key' => $key,
+        'project' => $projectKey,
+        'projectName' => $project ? $project['name'] : '',
+        'recipient' => $project ? $project['recipient'] : '',
+        'mailFromDomain' => $project ? $project['mailFromDomain'] : '@bzklinika.ru',
         'asset' => $asset ? publicAsset($asset) : null,
     ];
 }
 
 function validateTicket($ticket) {
     $errors = [];
+    if (($ticket['project'] ?? '') === '' || !findProject($ticket['project'])) {
+        $errors[] = 'Выберите проект.';
+    } elseif (($ticket['recipient'] ?? '') === '' || !filter_var($ticket['recipient'], FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'У проекта не указана почта для заявок.';
+    }
     if ($ticket['login'] === '') {
         $errors[] = 'Введите логин.';
     } elseif (!preg_match('/^[a-zA-Z0-9._-]+$/', $ticket['login'])) {
@@ -64,7 +87,11 @@ function ticketEmail($ticket, $allowedDomain) {
 }
 
 function ticketSubject($ticket) {
-    $parts = ['Заявка с сайта', '[' . $ticket['branch'] . ']'];
+    $parts = ['Заявка с сайта'];
+    if (!empty($ticket['projectName'])) {
+        $parts[] = '[' . $ticket['projectName'] . ']';
+    }
+    $parts[] = '[' . $ticket['branch'] . ']';
     if ($ticket['key'] !== '') {
         $parts[] = '[' . $ticket['key'] . ']';
     }
@@ -82,6 +109,8 @@ function appendTicketLine(&$lines, $label, $value) {
 function ticketBody($ticket, $allowedDomain) {
     $email = ticketEmail($ticket, $allowedDomain);
     $lines = [];
+    appendTicketLine($lines, 'Проект', $ticket['projectName'] ?? '');
+    appendTicketLine($lines, 'Ключ проекта', $ticket['project'] ?? '');
     appendTicketLine($lines, 'Тема', $ticket['subject']);
     appendTicketLine($lines, 'Email', $email);
     appendTicketLine($lines, 'Телефон', $ticket['phone']);
