@@ -29,7 +29,7 @@ adminHeader('Обзор', 'index');
                 <td><?= h($project['name']) ?></td>
                 <td><?= h($project['key']) ?></td>
                 <td><?= h($project['recipient']) ?></td>
-                <td><?php $qrCount = (int)($catalog['count'] ?? count($catalog['assets'])); ?><?= $qrCount > 0 ? ($qrCount . ' QR') : 'нет QR' ?></td>
+                <td><?php if (empty($project['qrEnabled'])): ?>QR выключены<?php else: ?><?php $qrCount = (int)($catalog['count'] ?? count($catalog['assets'])); ?><?= $qrCount > 0 ? ($qrCount . ' QR') : 'QR включены, справочник пуст' ?><?php endif; ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

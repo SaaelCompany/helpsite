@@ -6,22 +6,29 @@ require_once dirname(__DIR__) . '/lib/catalog.php';
 require_once dirname(__DIR__) . '/lib/store.php';
 requireAdmin();
 
+$projects = array_values(array_filter(loadProjects(), 'projectUsesQr'));
 $projectKey = requestedProjectKey();
+if (!projectUsesQr($projectKey) && $projects) {
+    $projectKey = $projects[0]['key'];
+}
 $project = findProject($projectKey);
-$projects = loadProjects();
 $query = trim((string)($_GET['q'] ?? ''));
 $site = trim((string)($_GET['site'] ?? ''));
-$sites = catalogSites($projectKey);
+$sites = $project && projectUsesQr($project) ? catalogSites($projectKey) : [];
 if ($site !== '' && !in_array($site, $sites, true)) {
     $site = '';
 }
-$assets = searchAssets($query, 0, $projectKey, $site);
-$catalogCount = count(loadCatalog($projectKey)['assets']);
+$assets = ($project && projectUsesQr($project)) ? searchAssets($query, 0, $projectKey, $site) : [];
+$catalogCount = ($project && projectUsesQr($project)) ? count(loadCatalog($projectKey)['assets']) : 0;
 $layout = loadCardLayout();
 $siteUrl = publicSiteUrl();
 adminHeader('Печать QR', 'print');
 ?>
 <div class="card no-print">
+    <?php if (!$projects): ?>
+        <p>QR-коды сейчас не включены ни в одном проекте. Включите их в карточке нужного проекта.</p>
+        <p style="margin-top:12px"><a class="btn" href="projects.php">Открыть проекты</a></p>
+    <?php else: ?>
     <form method="get" class="print-toolbar">
         <select name="project" style="max-width:320px;margin:0" onchange="this.form.submit()">
             <?php foreach ($projects as $item): ?>
@@ -37,29 +44,18 @@ adminHeader('Печать QR', 'print');
         </select>
         <input type="search" name="q" value="<?= h($query) ?>" placeholder="Ключ, название, площадка, S/N" style="max-width:280px;margin:0">
         <button type="submit">Найти</button>
-        <button type="button" onclick="window.print()">Печать</button>
+        <button type="button" id="printBtn">Печать выбранных</button>
     </form>
-    <p class="muted">Показано <strong><?= count($assets) ?></strong> из <strong><?= (int)$catalogCount ?></strong> <?= ((int)$catalogCount % 10 === 1 && (int)$catalogCount % 100 !== 11) ? 'единицы' : 'единиц' ?> проекта «<?= h($project['name'] ?? $projectKey) ?>». Список отсортирован по площадке и ключу. QR открывает заявку этого проекта: <?= h($siteUrl) ?>/index.html?project=<?= h($projectKey) ?>&amp;key=...</p>
+    <p class="muted">Найдено <strong><?= count($assets) ?></strong> из <strong><?= (int)$catalogCount ?></strong> в проекте «<?= h($project['name'] ?? $projectKey) ?>». Отметьте только те QR, которые нужно напечатать. Сейчас выбрано: <strong id="selectedCount">0</strong>.</p>
     <?php if ($catalogCount === 0): ?>
-        <p style="margin-top:10px">У проекта «<?= h($project['name'] ?? $projectKey) ?>» пока нет QR: справочник пуст. <a href="catalog.php?project=<?= h(urlencode($projectKey)) ?>">Загрузите Excel или добавьте оборудование вручную</a>.</p>
+        <p style="margin-top:10px">Справочник проекта пуст. <a href="catalog.php?project=<?= h(urlencode($projectKey)) ?>">Загрузите Excel или добавьте оборудование вручную</a>.</p>
     <?php endif; ?>
-    <table style="margin-top:14px">
-        <thead><tr><th>Проект</th><th>QR</th><th></th></tr></thead>
-        <tbody>
-        <?php foreach ($projects as $item): ?>
-            <?php $itemCount = count(loadCatalog($item['key'])['assets']); ?>
-            <tr>
-                <td><?= h($item['name']) ?></td>
-                <td><?= $itemCount > 0 ? ((int)$itemCount . ' QR') : 'нет QR, справочник пуст' ?></td>
-                <td><a href="print.php?project=<?= h(urlencode($item['key'])) ?>">Открыть печать</a></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
     <div class="card-actions" style="margin-top:12px">
-        <button type="button" class="btn-secondary" id="selectAllBtn">Отметить все</button>
+        <button type="button" class="btn-secondary" id="selectFoundBtn">Отметить найденные</button>
         <button type="button" class="btn-secondary" id="selectNoneBtn">Снять все</button>
     </div>
+    <div class="qr-pick" id="qrPick"></div>
+    <?php endif; ?>
 </div>
 <div class="card">
     <div class="labels" id="labelList"></div>
@@ -72,84 +68,117 @@ adminHeader('Печать QR', 'print');
     const siteUrl = <?= json_encode($siteUrl, JSON_UNESCAPED_UNICODE) ?>;
     const projectKey = <?= json_encode($projectKey, JSON_UNESCAPED_UNICODE) ?>;
     const list = document.getElementById('labelList');
-    const wraps = [];
+    const pick = document.getElementById('qrPick');
+    const selectedCount = document.getElementById('selectedCount');
+    const selected = {};
 
     function siteLabel(asset) {
         return (asset.site || '').trim() || 'Без площадки';
     }
 
-    function renderLabel(wrap, asset) {
-        if (wrap.dataset.ready === '1') return;
-        const sheet = wrap.querySelector('.sheet');
-        HelpCard.renderSheet(sheet, layout, asset, {
-            ticketUrl: siteUrl.replace(/\/$/, '') + '/index.html?project=' + encodeURIComponent(projectKey) + '&key=' + encodeURIComponent(asset.key)
-        });
-        wrap.dataset.ready = '1';
+    function selectedAssets() {
+        return assets.filter(function(asset) { return selected[asset.key]; });
     }
 
-    let currentSite = '';
-    assets.forEach(function(asset) {
-        const site = siteLabel(asset);
-        if (site !== currentSite) {
-            currentSite = site;
-            const heading = document.createElement('h2');
-            heading.className = 'site-heading';
-            heading.textContent = site;
-            list.appendChild(heading);
-        }
+    function renderLabel(asset) {
         const wrap = document.createElement('div');
         wrap.className = 'label-sheet';
         wrap.style.width = layout.width + 'mm';
         wrap.style.height = layout.height + 'mm';
-        wrap.dataset.site = site;
         const sheet = document.createElement('div');
         sheet.className = 'sheet';
         sheet.style.boxShadow = 'none';
         wrap.appendChild(sheet);
-        const check = document.createElement('input');
-        check.type = 'checkbox';
-        check.checked = true;
-        check.className = 'no-print';
-        check.style.width = 'auto';
-        check.style.margin = '6px';
-        check.addEventListener('change', function() {
-            wrap.style.display = check.checked ? '' : 'none';
+        HelpCard.renderSheet(sheet, layout, asset, {
+            ticketUrl: siteUrl.replace(/\/$/, '') + '/index.html?project=' + encodeURIComponent(projectKey) + '&key=' + encodeURIComponent(asset.key)
         });
-        wrap.appendChild(check);
-        wrap._asset = asset;
-        wrap._check = check;
-        list.appendChild(wrap);
-        wraps.push(wrap);
-    });
+        return wrap;
+    }
 
-    if (!assets.length) {
-        list.innerHTML = '<p class="muted">Ничего не найдено.</p>';
-    } else if ('IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(function(entries) {
-            entries.forEach(function(entry) {
-                if (entry.isIntersecting) {
-                    renderLabel(entry.target, entry.target._asset);
-                    observer.unobserve(entry.target);
+    function refreshPreview() {
+        const chosen = selectedAssets();
+        if (selectedCount) selectedCount.textContent = String(chosen.length);
+        if (!list) return;
+        list.innerHTML = '';
+        if (!chosen.length) {
+            list.innerHTML = '<p class="muted no-print">Отметьте нужные QR в списке выше. Печатаются только выбранные наклейки.</p>';
+            return;
+        }
+        let currentSite = '';
+        chosen.forEach(function(asset) {
+            const site = siteLabel(asset);
+            if (site !== currentSite) {
+                currentSite = site;
+                const heading = document.createElement('h2');
+                heading.className = 'site-heading';
+                heading.textContent = site;
+                list.appendChild(heading);
+            }
+            list.appendChild(renderLabel(asset));
+        });
+    }
+
+    if (pick) {
+        if (!assets.length) {
+            pick.innerHTML = '<p class="muted">Ничего не найдено.</p>';
+        } else {
+            let currentSite = '';
+            assets.forEach(function(asset) {
+                const site = siteLabel(asset);
+                if (site !== currentSite) {
+                    currentSite = site;
+                    const heading = document.createElement('div');
+                    heading.className = 'qr-pick-site';
+                    const siteCheck = document.createElement('input');
+                    siteCheck.type = 'checkbox';
+                    siteCheck.addEventListener('change', function() {
+                        assets.forEach(function(item) {
+                            if (siteLabel(item) === site) selected[item.key] = siteCheck.checked;
+                        });
+                        pick.querySelectorAll('input[data-site]').forEach(function(input) {
+                            if (input.dataset.site === site) input.checked = siteCheck.checked;
+                        });
+                        refreshPreview();
+                    });
+                    heading.appendChild(siteCheck);
+                    heading.appendChild(document.createTextNode(site));
+                    pick.appendChild(heading);
                 }
+                const row = document.createElement('label');
+                row.className = 'qr-pick-row';
+                const check = document.createElement('input');
+                check.type = 'checkbox';
+                check.dataset.site = site;
+                check.addEventListener('change', function() {
+                    selected[asset.key] = check.checked;
+                    refreshPreview();
+                });
+                row.appendChild(check);
+                row.appendChild(document.createTextNode(asset.key + ' · ' + (asset.name || 'Без названия')));
+                pick.appendChild(row);
             });
-        }, { rootMargin: '400px' });
-        wraps.forEach(function(wrap) { observer.observe(wrap); });
-    } else {
-        wraps.forEach(function(wrap) { renderLabel(wrap, wrap._asset); });
+        }
     }
 
-    function setAll(checked) {
-        wraps.forEach(function(wrap) {
-            wrap._check.checked = checked;
-            wrap.style.display = checked ? '' : 'none';
-        });
+    function setFound(checked) {
+        assets.forEach(function(asset) { selected[asset.key] = checked; });
+        if (pick) {
+            pick.querySelectorAll('input[type=checkbox]').forEach(function(input) { input.checked = checked; });
+        }
+        refreshPreview();
     }
-    document.getElementById('selectAllBtn').addEventListener('click', function() { setAll(true); });
-    document.getElementById('selectNoneBtn').addEventListener('click', function() { setAll(false); });
-    window.addEventListener('beforeprint', function() {
-        wraps.forEach(function(wrap) {
-            if (wrap._check.checked) renderLabel(wrap, wrap._asset);
-        });
+    const selectFoundBtn = document.getElementById('selectFoundBtn');
+    const selectNoneBtn = document.getElementById('selectNoneBtn');
+    const printBtn = document.getElementById('printBtn');
+    if (selectFoundBtn) selectFoundBtn.addEventListener('click', function() { setFound(true); });
+    if (selectNoneBtn) selectNoneBtn.addEventListener('click', function() { setFound(false); });
+    if (printBtn) printBtn.addEventListener('click', function() {
+        if (!selectedAssets().length) {
+            alert('Отметьте хотя бы один QR для печати.');
+            return;
+        }
+        window.print();
     });
+    refreshPreview();
 </script>
 <?php adminFooter(); ?>

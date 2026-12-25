@@ -82,6 +82,10 @@ foreach (loadProjects() as $project) {
 saveProjects($leftover);
 $created = createProject('labtest', 'Тестовая клиника', 'help-lab@example.ru', '@example.ru');
 assertTrue($created === '', 'second project can be created');
+assertTrue(empty(findProject('labtest')['qrEnabled']), 'new project starts with QR turned off');
+assertTrue(!empty(findProject('bzso')['qrEnabled']), 'default project keeps QR turned on');
+assertTrue(updateProject('labtest', 'Тестовая клиника', 'help-lab@example.ru', '@example.ru', true) === '', 'QR can be enabled for a project');
+assertTrue(!empty(findProject('labtest')['qrEnabled']), 'enabled QR stays on after save');
 assertTrue(count(loadCatalog('labtest')['assets']) === 0, 'new project starts with an empty catalog');
 $fromScratch = createProject('', 'Клиника с нуля', 'help-new@example.ru', '@example.ru');
 assertTrue($fromScratch === '', 'project can be created from a Russian name');

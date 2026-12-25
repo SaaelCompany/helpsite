@@ -314,8 +314,8 @@
 <body>
     <div class="form-container">
         <div class="logo">
-            <img src="stp.ico" alt="Логотип клиники Будь Здоров" class="logo-icon-img">
-            <div class="logo-text">Клиника <span>«Будь Здоров»</span></div>
+            <img src="stp.ico" alt="Иконка проекта" class="logo-icon-img" id="projectIcon">
+            <div class="logo-text" id="logoText">Клиника <span>«Будь Здоров»</span></div>
         </div>
         <h1 id="pageTitle">Техническая поддержка</h1>
         <div class="subtitle" id="pageSubtitle">Выберите проект или отсканируйте QR на оборудовании – заявка будет создана в Jira</div>
@@ -336,7 +336,7 @@
                 <div class="input-hint">Сначала выберите проект. У каждого проекта свой справочник, свои QR и свой адрес заявок</div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" id="assetKeyGroup">
                 <label for="assetKey">Ключ оборудования</label>
                 <div class="input-wrapper">
                     <span class="input-icon"><i class="fas fa-qrcode"></i></span>
@@ -445,6 +445,9 @@
             const pageTitle = document.getElementById('pageTitle');
             const pageSubtitle = document.getElementById('pageSubtitle');
             const mailDomainHint = document.getElementById('mailDomainHint');
+            const projectIcon = document.getElementById('projectIcon');
+            const logoText = document.getElementById('logoText');
+            const assetKeyGroup = document.getElementById('assetKeyGroup');
             const defaultBranches = Array.prototype.map.call(branchSelect.options, function(option) {
                 return option.value;
             }).filter(Boolean);
@@ -485,9 +488,12 @@
 
             function applyProject(project) {
                 if (!project) {
-                    pageTitle.textContent = 'Техническая поддержка';
-                    document.title = 'Техническая поддержка | Будь Здоров';
-                    pageSubtitle.textContent = 'Выберите проект или отсканируйте QR на оборудовании – заявка будет создана в Jira';
+                    pageTitle.textContent = 'Заявка';
+                    document.title = 'Заявка | Будь Здоров';
+                    pageSubtitle.textContent = 'Выберите проект. QR нужен только там, где он включён';
+                    projectIcon.src = 'stp.ico';
+                    logoText.innerHTML = 'Клиника <span>«Будь Здоров»</span>';
+                    assetKeyGroup.style.display = 'none';
                     return;
                 }
                 projectSelect.value = project.key;
@@ -495,9 +501,18 @@
                 mailDomainHint.textContent = mailDomain;
                 pageTitle.textContent = project.name;
                 document.title = project.name;
-                pageSubtitle.textContent = lockProject
-                    ? 'Заявка по QR уйдёт в проект «' + project.name + '»'
-                    : 'Заявка уйдёт в выбранный проект. QR на оборудовании открывает нужный проект сам';
+                projectIcon.src = project.icon ? project.icon : 'stp.ico';
+                logoText.textContent = project.name;
+                assetKeyGroup.style.display = project.qrEnabled ? '' : 'none';
+                if (!project.qrEnabled) {
+                    assetKeyInput.value = '';
+                    clearAsset();
+                }
+                pageSubtitle.textContent = project.qrEnabled
+                    ? (lockProject
+                        ? 'Заявка по QR уйдёт в проект «' + project.name + '»'
+                        : 'Заявка уйдёт в выбранный проект. Если на оборудовании есть QR, его можно отсканировать')
+                    : 'Заявка уйдёт в проект «' + project.name + '»';
                 if (loginInput.value.trim()) {
                     fullEmailSpan.textContent = loginInput.value.trim() + mailDomain;
                     previewDiv.style.display = 'block';
