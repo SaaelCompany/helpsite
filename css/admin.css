@@ -144,6 +144,15 @@ th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e2e8f0; 
     page-break-inside: avoid;
 }
 .label-sheet .sheet-item { cursor: default; border: 0; }
+.check-line { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 0 0 12px; }
+.check-line input { width: auto; margin: 0; }
+.project-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.project-icon { width: 44px; height: 44px; border-radius: 12px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; }
+.project-icon-empty { display: flex; align-items: center; justify-content: center; font-weight: 700; color: #0047BB; }
+.qr-pick { max-height: 360px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; margin-top: 8px; }
+.qr-pick-site { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 10px 0 6px; }
+.qr-pick-site input, .qr-pick-row input { width: auto; margin: 0; }
+.qr-pick-row { display: flex; align-items: center; gap: 8px; font-weight: 500; margin: 0 0 6px; }
 @media (max-width: 900px) {
     .admin-shell { flex-direction: column; }
     .admin-nav { width: 100%; }

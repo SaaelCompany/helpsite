@@ -103,6 +103,8 @@ function normalizeProject($project) {
         'name' => trim((string)($project['name'] ?? $key)) ?: $key,
         'recipient' => $recipient,
         'mailFromDomain' => $domain !== '' ? $domain : '@bzklinika.ru',
+        'qrEnabled' => array_key_exists('qrEnabled', $project) ? !empty($project['qrEnabled']) : ($key === 'bzso'),
+        'icon' => basename((string)($project['icon'] ?? '')),
     ];
 }
 
@@ -143,7 +145,7 @@ function resolveProject($key) {
     return findProject(defaultProjectKey());
 }
 
-function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru') {
+function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru', $qrEnabled = false) {
     $name = trim((string)$name);
     $key = trim((string)$key);
     if ($key === '' && $name !== '') {
@@ -154,6 +156,7 @@ function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru
         'name' => $name,
         'recipient' => $recipient,
         'mailFromDomain' => $mailFromDomain,
+        'qrEnabled' => !empty($qrEnabled),
     ]);
     if (!$project) {
         return 'Ключ проекта: латиница или русское название, от 2 до 32 символов после преобразования.';
@@ -183,7 +186,7 @@ function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru
     return '';
 }
 
-function updateProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru') {
+function updateProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru', $qrEnabled = false) {
     $key = normalizeProjectKey($key);
     $projects = loadProjects();
     $found = false;
@@ -196,6 +199,8 @@ function updateProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru
             'name' => $name,
             'recipient' => $recipient,
             'mailFromDomain' => $mailFromDomain,
+            'qrEnabled' => !empty($qrEnabled),
+            'icon' => $project['icon'] ?? '',
         ]);
         if (!$updated || $updated['name'] === '') {
             return 'Укажите название проекта.';
@@ -249,7 +254,105 @@ function publicProjects() {
             'name' => $project['name'],
             'mailFromDomain' => $project['mailFromDomain'],
             'assets' => (int)($catalog['count'] ?? count($catalog['assets'])),
+            'qrEnabled' => !empty($project['qrEnabled']),
+            'icon' => projectIconUrl($project['key']),
         ];
     }
     return $out;
+}
+
+function projectUsesQr($projectOrKey) {
+    $project = is_array($projectOrKey) ? $projectOrKey : findProject($projectOrKey);
+    return is_array($project) && !empty($project['qrEnabled']);
+}
+
+function projectIconFile($projectKey) {
+    $dir = projectDir($projectKey);
+    foreach (['png', 'jpg', 'jpeg', 'webp', 'ico'] as $ext) {
+        $path = $dir . '/icon.' . $ext;
+        if (is_file($path)) {
+            return $path;
+        }
+    }
+    return '';
+}
+
+function projectIconUrl($projectKey) {
+    return projectIconFile($projectKey) !== '' ? ('icon.php?project=' . rawurlencode(normalizeProjectKey($projectKey))) : '';
+}
+
+function projectIconMime($path) {
+    $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+    $map = [
+        'png' => 'image/png',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'webp' => 'image/webp',
+        'ico' => 'image/x-icon',
+    ];
+    return $map[$ext] ?? 'application/octet-stream';
+}
+
+function saveProjectIcon($projectKey, $file) {
+    $projectKey = normalizeProjectKey($projectKey);
+    if (!findProject($projectKey)) {
+        return 'Проект не найден.';
+    }
+    if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+        return 'Выберите файл иконки.';
+    }
+    if (!empty($file['size']) && (int)$file['size'] > 1024 * 1024) {
+        return 'Иконка должна быть не больше 1 МБ.';
+    }
+    $info = @getimagesize($file['tmp_name']);
+    $mime = is_array($info) ? (string)($info['mime'] ?? '') : '';
+    $extMap = [
+        'image/png' => 'png',
+        'image/jpeg' => 'jpg',
+        'image/webp' => 'webp',
+        'image/x-icon' => 'ico',
+        'image/vnd.microsoft.icon' => 'ico',
+    ];
+    if (!isset($extMap[$mime])) {
+        return 'Нужна иконка PNG, JPG, WEBP или ICO.';
+    }
+    $dir = projectDir($projectKey);
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return 'Не удалось сохранить иконку. Проверьте права на запись в папку data/.';
+    }
+    foreach (['png', 'jpg', 'jpeg', 'webp', 'ico'] as $ext) {
+        $old = $dir . '/icon.' . $ext;
+        if (is_file($old)) {
+            unlink($old);
+        }
+    }
+    $target = $dir . '/icon.' . $extMap[$mime];
+    if (!move_uploaded_file($file['tmp_name'], $target)) {
+        return 'Не удалось сохранить иконку. Проверьте права на запись в папку data/.';
+    }
+    $projects = loadProjects();
+    foreach ($projects as $index => $project) {
+        if ($project['key'] === $projectKey) {
+            $projects[$index]['icon'] = basename($target);
+        }
+    }
+    return saveProjects($projects) ? '' : 'Иконка сохранена, но список проектов не обновился.';
+}
+
+function clearProjectIcon($projectKey) {
+    $projectKey = normalizeProjectKey($projectKey);
+    $dir = projectDir($projectKey);
+    foreach (['png', 'jpg', 'jpeg', 'webp', 'ico'] as $ext) {
+        $old = $dir . '/icon.' . $ext;
+        if (is_file($old)) {
+            unlink($old);
+        }
+    }
+    $projects = loadProjects();
+    foreach ($projects as $index => $project) {
+        if ($project['key'] === $projectKey) {
+            $projects[$index]['icon'] = '';
+        }
+    }
+    return saveProjects($projects) ? '' : 'Не удалось убрать иконку.';
 }
