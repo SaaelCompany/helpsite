@@ -90,6 +90,11 @@ function defaultSettings() {
         'siteUrl' => '',
         'recipient' => 'help@bzklinika.ru',
         'mailFromDomain' => '@bzklinika.ru',
+        'mailFrom' => '',
+        'smtpHost' => '',
+        'smtpPort' => '465',
+        'smtpUser' => '',
+        'smtpPassword' => '',
     ];
 }
 

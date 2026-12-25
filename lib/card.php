@@ -125,7 +125,7 @@ function normalizeCardLayout($layout) {
         'elements' => [],
     ];
     $kinds = ['text' => true, 'field' => true, 'qr' => true, 'logo' => true];
-    $tokens = ['key' => true, 'name' => true, 'type' => true, 'status' => true, 'site' => true, 'branch' => true, 'room' => true, 'model' => true, 'vendor' => true, 'sn' => true, 'inv' => true, 'mol' => true];
+    $tokens = ['key' => true, 'name' => true, 'type' => true, 'status' => true, 'site' => true, 'branch' => true, 'room' => true, 'model' => true, 'vendor' => true, 'sn' => true, 'inv' => true];
     $aligns = ['left' => true, 'center' => true, 'right' => true];
     $elements = isset($layout['elements']) && is_array($layout['elements']) ? $layout['elements'] : $base['elements'];
     foreach ($elements as $index => $element) {

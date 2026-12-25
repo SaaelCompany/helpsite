@@ -3,6 +3,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/lib/ticket.php';
 require_once __DIR__ . '/lib/store.php';
+require_once __DIR__ . '/lib/mail.php';
 
 // ---------- КОНФИГУРАЦИЯ ----------
 $logFile = __DIR__ . '/logs/requests.log';
@@ -59,13 +60,7 @@ $allowedDomain = $ticket['mailFromDomain'] ?: '@bzklinika.ru';
 
 // ---------- ФОРМИРОВАНИЕ ПИСЬМА ----------
 $email = ticketEmail($ticket, $allowedDomain);
-$fullSubject = "=?UTF-8?B?" . base64_encode(ticketSubject($ticket)) . "?=";
 $body = ticketBody($ticket, $allowedDomain);
-
-$headers = "From: $email\r\n";
-$headers .= "Reply-To: $email\r\n";
-$headers .= "Content-Type: text/plain; charset=utf-8\r\n";
-$headers .= "MIME-Version: 1.0\r\n";
 
 if ($dryRun) {
     $dir = dirname($logFile);
@@ -84,7 +79,7 @@ if ($dryRun) {
 }
 
 // ---------- ОТПРАВКА ----------
-if (mail($recipient, $fullSubject, $body, $headers)) {
+if (sendTicketMail($recipient, ticketSubject($ticket), $body, $email)) {
     echo json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']);
     logMessage("Успешно отправлено от $email, проект {$ticket['project']}, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
 } else {

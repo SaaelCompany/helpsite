@@ -731,8 +731,7 @@
                     ['Модель', asset.model],
                     ['Производитель', asset.vendor],
                     ['S/N', asset.sn],
-                    ['Инв. номер', asset.inv],
-                    ['МОЛ', asset.mol]
+                    ['Инв. номер', asset.inv]
                 ].filter(function(row) { return row[1]; });
                 assetCard.innerHTML = '<div class="asset-key">' + escapeHtml(asset.key) + '</div>'
                     + '<h2>' + escapeHtml(asset.name || 'Оборудование') + '</h2>'

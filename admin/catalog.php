@@ -27,7 +27,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'vendor' => $_POST['vendor'] ?? '',
             'sn' => $_POST['sn'] ?? '',
             'inv' => $_POST['inv'] ?? '',
-            'mol' => $_POST['mol'] ?? '',
         ]);
         if ($error === '') {
             $ok = 'Оборудование сохранено в справочнике проекта «' . $project['name'] . '».';

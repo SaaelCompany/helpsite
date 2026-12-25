@@ -65,8 +65,32 @@ function loadCatalog($projectKey = null) {
         $catalog['branches'] = [];
     }
     $catalog['project'] = $projectKey;
+    $cleaned = stripCatalogPersonalData($catalog);
+    if ($cleaned) {
+        require_once __DIR__ . '/xlsx.php';
+        saveCatalog($catalog, $projectKey);
+        $currentMtime = is_file($path) ? filemtime($path) : $currentMtime;
+        $currentSize = is_file($path) ? filesize($path) : $currentSize;
+    }
     catalogCacheStore($projectKey, ['mtime' => $currentMtime, 'size' => $currentSize, 'catalog' => $catalog]);
     return $catalog;
+}
+
+function stripCatalogPersonalData(&$catalog) {
+    $changed = false;
+    if (!isset($catalog['assets']) || !is_array($catalog['assets'])) {
+        return false;
+    }
+    foreach ($catalog['assets'] as $key => $asset) {
+        if (!is_array($asset)) {
+            continue;
+        }
+        if (array_key_exists('mol', $asset) || array_key_exists('issued', $asset)) {
+            unset($catalog['assets'][$key]['mol'], $catalog['assets'][$key]['issued']);
+            $changed = true;
+        }
+    }
+    return $changed;
 }
 
 function normalizeAssetKey($key) {
@@ -169,8 +193,6 @@ function normalizeCatalogAsset($asset) {
         'status' => trim((string)($asset['status'] ?? '')),
         'site' => $site,
         'branch' => $branch,
-        'mol' => trim((string)($asset['mol'] ?? '')),
-        'issued' => trim((string)($asset['issued'] ?? '')),
         'model' => trim((string)($asset['model'] ?? '')),
         'vendor' => trim((string)($asset['vendor'] ?? '')),
         'sn' => trim((string)($asset['sn'] ?? '')),
@@ -265,7 +287,7 @@ function publicAsset($asset) {
     if (!is_array($asset)) {
         return null;
     }
-    $fields = ['key', 'name', 'type', 'status', 'site', 'branch', 'mol', 'issued', 'model', 'vendor', 'sn', 'room', 'inv', 'project'];
+    $fields = ['key', 'name', 'type', 'status', 'site', 'branch', 'model', 'vendor', 'sn', 'room', 'inv', 'project'];
     $out = [];
     foreach ($fields as $field) {
         $out[$field] = isset($asset[$field]) ? (string)$asset[$field] : '';

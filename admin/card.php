@@ -87,7 +87,6 @@ adminHeader('Печатная карточка', 'card');
                 <option value="vendor">Производитель</option>
                 <option value="sn">S/N</option>
                 <option value="inv">Инвентарный номер</option>
-                <option value="mol">МОЛ</option>
             </select>
         </div>
         <div id="textRow">
