@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/store.php';
+
 function ticketMailHeaders() {
     return [
         'MIME-Version: 1.0',
@@ -10,8 +12,97 @@ function ticketMailHeaders() {
     ];
 }
 
+function ticketMailSender($sender = false) {
+    static $current = null;
+    if ($sender !== false) {
+        $current = $sender;
+    }
+    return $current;
+}
+
 function sendTicketMail($to, $subject, $body) {
+    $sender = ticketMailSender();
+    if (is_callable($sender)) {
+        return (bool)$sender($to, $subject, $body);
+    }
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
     $headerText = implode("\r\n", ticketMailHeaders());
     return mail($to, $encodedSubject, $body, $headerText);
+}
+
+function ticketOutboxDir() {
+    $dir = storageDir() . '/outbox';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    return $dir;
+}
+
+function enqueueTicketMail($to, $subject, $body) {
+    $id = bin2hex(random_bytes(8));
+    $path = ticketOutboxDir() . '/' . $id . '.json';
+    $payload = json_encode([
+        'id' => $id,
+        'to' => $to,
+        'subject' => $subject,
+        'body' => $body,
+        'created' => date('c'),
+        'attempts' => 0,
+    ], JSON_UNESCAPED_UNICODE);
+    if ($payload === false || file_put_contents($path, $payload, LOCK_EX) === false) {
+        return false;
+    }
+    return $id;
+}
+
+function flushTicketMailQueue($limit = 8) {
+    $dir = ticketOutboxDir();
+    $files = glob($dir . '/*.json') ?: [];
+    sort($files);
+    $handled = 0;
+    foreach ($files as $file) {
+        if ($handled >= $limit) {
+            break;
+        }
+        $claimed = $file . '.sending';
+        if (!@rename($file, $claimed)) {
+            continue;
+        }
+        $item = json_decode((string)file_get_contents($claimed), true);
+        if (!is_array($item) || empty($item['to']) || empty($item['subject'])) {
+            unlink($claimed);
+            continue;
+        }
+        $ok = sendTicketMail($item['to'], $item['subject'], (string)($item['body'] ?? ''));
+        if ($ok) {
+            unlink($claimed);
+        } else {
+            $item['attempts'] = (int)($item['attempts'] ?? 0) + 1;
+            file_put_contents($claimed, json_encode($item, JSON_UNESCAPED_UNICODE), LOCK_EX);
+            rename($claimed, $file);
+        }
+        $handled++;
+    }
+    return $handled;
+}
+
+function finishHttpResponse($body) {
+    ignore_user_abort(true);
+    if (!headers_sent()) {
+        header('Connection: close');
+        header('Content-Length: ' . strlen($body));
+    }
+    echo $body;
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+        return;
+    }
+    if (function_exists('litespeed_finish_request')) {
+        litespeed_finish_request();
+        return;
+    }
+    while (ob_get_level() > 0) {
+        ob_end_flush();
+    }
+    flush();
 }

@@ -4,6 +4,7 @@ require_once dirname(__DIR__) . '/lib/xlsx.php';
 require_once dirname(__DIR__) . '/lib/card.php';
 require_once dirname(__DIR__) . '/lib/fields.php';
 require_once dirname(__DIR__) . '/lib/store.php';
+require_once dirname(__DIR__) . '/lib/mail.php';
 
 $failed = 0;
 
@@ -228,6 +229,34 @@ assertTrue(($parsedBook['catalog']['assets']['BZSO-10']['branch'] ?? '') === 'У
 $layout = normalizeCardLayout(['width' => 10, 'elements' => [['kind' => 'field', 'token' => 'name', 'x' => 1, 'y' => 2, 'w' => 20, 'h' => 8]]]);
 assertTrue($layout['width'] >= 30, 'card width stays within limits');
 assertTrue(($layout['elements'][0]['token'] ?? '') === 'name', 'card keeps field token');
+
+$outboxDir = ticketOutboxDir();
+foreach (glob($outboxDir . '/*.json') ?: [] as $oldMail) {
+    unlink($oldMail);
+}
+$queuedId = enqueueTicketMail('help@example.ru', 'Проверка очереди', 'Текст заявки');
+assertTrue(is_string($queuedId) && $queuedId !== '', 'ticket mail is queued');
+assertTrue(is_file($outboxDir . '/' . $queuedId . '.json'), 'queued ticket is stored in outbox');
+$delivered = [];
+ticketMailSender(function ($to, $subject, $body) use (&$delivered) {
+    $delivered[] = [$to, $subject, $body];
+    return true;
+});
+assertTrue(flushTicketMailQueue() === 1, 'queued ticket is sent after the form response');
+assertTrue(($delivered[0][0] ?? '') === 'help@example.ru', 'queued ticket keeps the project mailbox');
+assertTrue(!is_file($outboxDir . '/' . $queuedId . '.json'), 'sent ticket leaves the outbox');
+$failedId = enqueueTicketMail('help@example.ru', 'Повтор', 'Текст');
+ticketMailSender(function () {
+    return false;
+});
+flushTicketMailQueue();
+assertTrue(is_file($outboxDir . '/' . $failedId . '.json'), 'unsent ticket stays in the outbox');
+ticketMailSender(function () {
+    return true;
+});
+flushTicketMailQueue();
+assertTrue(!is_file($outboxDir . '/' . $failedId . '.json'), 'unsent ticket is retried later');
+ticketMailSender(null);
 
 if ($failed) {
     fwrite(STDERR, "$failed test(s) failed\n");
