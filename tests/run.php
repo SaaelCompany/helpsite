@@ -40,8 +40,13 @@ assertTrue(branchFromSite('Москва / Рязанка / ОЛД') === 'Кли�
 assertTrue(branchFromSite('Москва / Разанка / ОЛД') === 'Клиника на Рязанке', 'misspelled Razanka still maps to the Ryazanka clinic');
 assertTrue(branchFromSite('Москва / Сретенка / Хирургия №1') === 'Клиника на Сретенке', 'Sretenka site maps to the Sretenka clinic');
 assertTrue(branchFromSite('Регионы / Казань / Хирургия') === 'Клиника в Казани', 'Kazan site maps to the Kazan clinic');
+assertTrue(branchFromSite('Регионы / Сочи / ОЛД') === 'Клиника в Сочи', 'Sochi site maps to the Sochi clinic');
+assertTrue(branchFromSite('Регионы / Краснодар / ОЛД') === 'Клиника в Краснодаре', 'Krasnodar site maps to the Krasnodar clinic');
+assertTrue(branchFromSite('Москва / КДЛ / Диагностическое') === 'Лаборатория', 'KDL site maps to the laboratory');
 assertTrue(in_array('Клиника на Рязанке', catalogBranches('bzso'), true), 'branch list includes the Ryazanka clinic');
 assertTrue(!in_array('Москва', catalogBranches('bzso'), true), 'branch list no longer collapses Moscow clinics into one city');
+assertTrue(in_array('Лаборатория', catalogBranches('bzso'), true), 'branch list includes the laboratory');
+assertTrue(!in_array('КДЛ', catalogBranches('bzso'), true), 'branch list does not keep the KDL abbreviation');
 
 $ticket = collectTicket([
     'login' => 'ivan.petrov',
