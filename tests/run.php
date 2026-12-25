@@ -2,6 +2,7 @@
 require_once dirname(__DIR__) . '/lib/ticket.php';
 require_once dirname(__DIR__) . '/lib/xlsx.php';
 require_once dirname(__DIR__) . '/lib/card.php';
+require_once dirname(__DIR__) . '/lib/fields.php';
 
 $failed = 0;
 
@@ -151,6 +152,31 @@ assertTrue(($labParsed['fields']['Проект'] ?? '') === 'Тестовая к
 assertTrue(($labParsed['fields']['Email'] ?? '') === 'ivan.petrov@example.ru', 'second project email uses its domain');
 assertTrue(strpos(ticketUrlForKey('LAB-1', 'labtest'), 'form.html?') !== false, 'QR url opens the request form');
 assertTrue(strpos(ticketUrlForKey('LAB-1', 'labtest'), 'project=labtest') !== false, 'QR url contains project');
+assertTrue(count(projectFields('bzso')) >= 7, 'default project has form fields');
+assertTrue(saveProjectFields('labtest', [
+    ['id' => 'login', 'enabled' => true, 'required' => true, 'label' => 'Логин'],
+    ['id' => 'subject', 'enabled' => true, 'required' => true, 'label' => 'Тема'],
+    ['id' => 'message', 'enabled' => true, 'required' => true, 'label' => 'Описание'],
+    ['id' => 'branch', 'enabled' => false, 'required' => false, 'label' => 'Филиал'],
+    ['id' => 'phone', 'enabled' => false, 'required' => false, 'label' => 'Телефон'],
+    ['id' => 'room', 'enabled' => false, 'required' => false, 'label' => 'Кабинет'],
+    ['id' => 'key', 'enabled' => false, 'required' => false, 'label' => 'Ключ'],
+    ['id' => 'custom_dept01', 'kind' => 'text', 'label' => 'Отдел', 'enabled' => true, 'required' => true],
+]) === '', 'project fields can be saved separately');
+$customTicket = collectTicket([
+    'login' => 'ivan.petrov',
+    'subject' => 'Заявка маркетинга',
+    'message' => 'Нужен макет',
+    'project' => 'labtest',
+    'custom' => ['custom_dept01' => 'Маркетинг'],
+]);
+assertTrue(validateTicket($customTicket) === [], 'ticket without branch validates when branch is off');
+assertTrue(($customTicket['custom']['custom_dept01'] ?? '') === 'Маркетинг', 'custom field is collected');
+assertTrue(strpos(ticketBody($customTicket, '@example.ru'), 'Отдел: Маркетинг') !== false, 'custom field goes into the letter');
+$beforeOrder = array_map(function ($item) { return $item['key']; }, loadProjects());
+assertTrue(moveProject('labtest', 'up') === '', 'project portal can move up');
+$afterOrder = array_map(function ($item) { return $item['key']; }, loadProjects());
+assertTrue($beforeOrder !== $afterOrder, 'project order changes after move');
 $logoLayout = normalizeCardLayout(['elements' => [['kind' => 'logo', 'x' => 2, 'y' => 2, 'w' => 18, 'h' => 12]]]);
 assertTrue(($logoLayout['elements'][0]['kind'] ?? '') === 'logo', 'card layout keeps a logo block');
 

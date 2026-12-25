@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/store.php';
+require_once __DIR__ . '/fields.php';
 
 function projectsPath() {
     return dataDir() . '/projects.json';
@@ -105,6 +106,7 @@ function normalizeProject($project) {
         'mailFromDomain' => $domain !== '' ? $domain : '@bzklinika.ru',
         'qrEnabled' => array_key_exists('qrEnabled', $project) ? !empty($project['qrEnabled']) : ($key === 'bzso'),
         'icon' => basename((string)($project['icon'] ?? '')),
+        'fields' => normalizeProjectFields($project['fields'] ?? null),
     ];
 }
 
@@ -157,6 +159,7 @@ function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru
         'recipient' => $recipient,
         'mailFromDomain' => $mailFromDomain,
         'qrEnabled' => !empty($qrEnabled),
+        'fields' => defaultProjectFields(),
     ]);
     if (!$project) {
         return 'Ключ проекта: латиница или русское название, от 2 до 32 символов после преобразования.';
@@ -201,6 +204,7 @@ function updateProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru
             'mailFromDomain' => $mailFromDomain,
             'qrEnabled' => !empty($qrEnabled),
             'icon' => $project['icon'] ?? '',
+            'fields' => $project['fields'] ?? defaultProjectFields(),
         ]);
         if (!$updated || $updated['name'] === '') {
             return 'Укажите название проекта.';
@@ -256,6 +260,7 @@ function publicProjects() {
             'assets' => (int)($catalog['count'] ?? count($catalog['assets'])),
             'qrEnabled' => !empty($project['qrEnabled']),
             'icon' => projectIconUrl($project['key']),
+            'fields' => publicProjectFields($project),
         ];
     }
     return $out;
@@ -337,6 +342,29 @@ function saveProjectIcon($projectKey, $file) {
         }
     }
     return saveProjects($projects) ? '' : 'Иконка сохранена, но список проектов не обновился.';
+}
+
+function moveProject($projectKey, $direction) {
+    $projectKey = normalizeProjectKey($projectKey);
+    $projects = loadProjects();
+    $index = null;
+    foreach ($projects as $i => $project) {
+        if ($project['key'] === $projectKey) {
+            $index = $i;
+            break;
+        }
+    }
+    if ($index === null) {
+        return 'Проект не найден.';
+    }
+    $target = $direction === 'up' ? $index - 1 : $index + 1;
+    if ($target < 0 || $target >= count($projects)) {
+        return '';
+    }
+    $swap = $projects[$target];
+    $projects[$target] = $projects[$index];
+    $projects[$index] = $swap;
+    return saveProjects($projects) ? '' : 'Не удалось изменить порядок проектов.';
 }
 
 function clearProjectIcon($projectKey) {
