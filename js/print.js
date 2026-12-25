@@ -6,6 +6,7 @@
     const pick = document.getElementById('qrPick');
     const selectedCount = document.getElementById('selectedCount');
     const foundCount = document.getElementById('foundCount');
+    const pageRange = document.getElementById('pageRange');
     const pageLabel = document.getElementById('pageLabel');
     const printStatus = document.getElementById('printStatus');
     const selected = {};
@@ -28,9 +29,11 @@
 
     function renderLabel(asset) {
         const wrap = document.createElement('div');
-        wrap.className = 'label-sheet';
+        wrap.className = 'label-sheet label-sheet-preview';
         wrap.style.width = config.layout.width + 'mm';
         wrap.style.height = config.layout.height + 'mm';
+        wrap.style.marginRight = 'calc(' + config.layout.width + 'mm * -0.22)';
+        wrap.style.marginBottom = 'calc(' + config.layout.height + 'mm * -0.22)';
         const sheet = document.createElement('div');
         sheet.className = 'sheet';
         sheet.style.boxShadow = 'none';
@@ -67,6 +70,7 @@
             pages = result.pages || 1;
             pageAssets = result.assets || [];
             if (foundCount) foundCount.textContent = String(result.total || 0);
+            if (pageRange) pageRange.textContent = (result.from || 0) + '–' + (result.to || 0) + ' из ' + (result.total || 0);
             if (pageLabel) pageLabel.textContent = 'Страница ' + page + ' из ' + pages;
             renderPicker();
         } catch (error) {
@@ -81,6 +85,14 @@
             return;
         }
         pick.innerHTML = '';
+        const head = document.createElement('div');
+        head.className = 'qr-pick-head';
+        ['', 'QR', 'Ключ', 'Название', 'Тип', 'Площадка', 'Кабинет', 'S/N'].forEach(function (title) {
+            const cell = document.createElement('span');
+            cell.textContent = title;
+            head.appendChild(cell);
+        });
+        pick.appendChild(head);
         let currentSite = '';
         pageAssets.forEach(function (asset) {
             const site = siteLabel(asset);
@@ -110,8 +122,25 @@
                 selected[asset.key] = check.checked;
                 refreshPreview();
             });
+            const thumb = document.createElement('span');
+            thumb.className = 'qr-pick-thumb';
+            const ticketUrl = config.siteUrl.replace(/\/$/, '') + '/form.html?project=' + encodeURIComponent(config.projectKey) + '&key=' + encodeURIComponent(asset.key);
+            thumb.innerHTML = (window.AssetTreeQr && AssetTreeQr.svg(ticketUrl)) || '';
             row.appendChild(check);
-            row.appendChild(document.createTextNode(asset.key + ' · ' + (asset.name || 'Без названия')));
+            row.appendChild(thumb);
+            [
+                [asset.key, ''],
+                [asset.name || 'Без названия', ''],
+                [asset.type || '—', 'qr-extra'],
+                [site, 'qr-extra'],
+                [asset.room || '—', 'qr-extra'],
+                [asset.sn || '—', 'qr-extra']
+            ].forEach(function (item) {
+                const cell = document.createElement('span');
+                cell.textContent = item[0];
+                if (item[1]) cell.className = item[1];
+                row.appendChild(cell);
+            });
             pick.appendChild(row);
         });
     }
@@ -168,7 +197,11 @@
                 if (token !== previewToken) return [];
             }
         }
-        if (!previewOnly) setStatus('');
+        if (previewOnly && keys.length > previewKeys.length) {
+            setStatus('В предпросмотре первые ' + previewKeys.length + ' из ' + keys.length + '. На печать уйдут все выбранные.');
+        } else {
+            setStatus('');
+        }
         return assets;
     }
 

@@ -176,15 +176,15 @@ function createProject($key, $name, $recipient, $mailFromDomain = '@bzklinika.ru
     $projects = loadProjects();
     $projects[] = $project;
     if (!saveProjects($projects)) {
-        return 'Не удалось сохранить проект. Проверьте права на запись в папку data/.';
+        return 'Не удалось сохранить проект. Проверьте права на запись в папку storage/.';
     }
     $dir = projectDir($project['key']);
     if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
-        return 'Проект создан, но не удалось создать папку справочника. Проверьте права на запись в папку data/.';
+        return 'Проект создан, но не удалось создать папку справочника. Проверьте права на запись в папку storage/.';
     }
     require_once __DIR__ . '/xlsx.php';
     if (!is_file($dir . '/equipment.json') && !saveCatalog(emptyCatalog($project['key']), $project['key'])) {
-        return 'Проект создан, но не удалось создать пустой справочник. Проверьте права на запись в папку data/.';
+        return 'Проект создан, но не удалось создать пустой справочник. Проверьте права на запись в папку storage/.';
     }
     return '';
 }
@@ -323,7 +323,7 @@ function saveProjectIcon($projectKey, $file) {
     }
     $dir = projectDir($projectKey);
     if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
-        return 'Не удалось сохранить иконку. Проверьте права на запись в папку data/.';
+        return 'Не удалось сохранить иконку. Проверьте права на запись в папку storage/.';
     }
     foreach (['png', 'jpg', 'jpeg', 'webp', 'ico'] as $ext) {
         $old = $dir . '/icon.' . $ext;
@@ -333,7 +333,7 @@ function saveProjectIcon($projectKey, $file) {
     }
     $target = $dir . '/icon.' . $extMap[$mime];
     if (!move_uploaded_file($file['tmp_name'], $target)) {
-        return 'Не удалось сохранить иконку. Проверьте права на запись в папку data/.';
+        return 'Не удалось сохранить иконку. Проверьте права на запись в папку storage/.';
     }
     $projects = loadProjects();
     foreach ($projects as $index => $project) {

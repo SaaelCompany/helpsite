@@ -1,0 +1,3 @@
+RewriteEngine On
+RewriteRule ^storage(/|$) - [F,L]
+RewriteRule ^data(/|$) - [F,L]

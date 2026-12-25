@@ -64,7 +64,7 @@ if ($action === 'printList') {
     $query = trim((string)($_GET['q'] ?? ''));
     $site = trim((string)($_GET['site'] ?? ''));
     $page = max(1, (int)($_GET['page'] ?? 1));
-    $limit = 80;
+    $limit = 200;
     $assets = searchAssets($query, 0, $projectKey, $site);
     $total = count($assets);
     $pages = max(1, (int)ceil($total / $limit));
@@ -78,6 +78,10 @@ if ($action === 'printList') {
             'key' => $asset['key'],
             'name' => $asset['name'],
             'site' => assetSiteLabel($asset),
+            'type' => $asset['type'],
+            'sn' => $asset['sn'],
+            'inv' => $asset['inv'],
+            'room' => $asset['room'],
         ];
     }
     echo json_encode([
@@ -85,6 +89,9 @@ if ($action === 'printList') {
         'project' => $projectKey,
         'page' => $page,
         'pages' => $pages,
+        'limit' => $limit,
+        'from' => $total ? (($page - 1) * $limit + 1) : 0,
+        'to' => min($total, $page * $limit),
         'total' => $total,
         'assets' => $items,
         'siteUrl' => publicSiteUrl(),

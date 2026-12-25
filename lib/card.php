@@ -61,7 +61,7 @@ function saveCardLogo($file) {
         }
     }
     $target = dataDir() . '/card-logo.' . $extMap[$mime];
-    return move_uploaded_file($file['tmp_name'], $target) ? '' : 'Не удалось сохранить логотип. Проверьте права на запись в папку data/.';
+    return move_uploaded_file($file['tmp_name'], $target) ? '' : 'Не удалось сохранить логотип. Проверьте права на запись в папку storage/.';
 }
 
 function clearCardLogo() {
@@ -80,12 +80,12 @@ function defaultCardLayout() {
         'height' => 54,
         'background' => '#ffffff',
         'elements' => [
-            ['id' => 'qr1', 'kind' => 'qr', 'token' => 'asset', 'text' => '', 'x' => 3, 'y' => 5, 'w' => 28, 'h' => 28, 'fontSize' => 8, 'color' => '#0f172a', 'align' => 'left', 'bold' => false],
-            ['id' => 'name1', 'kind' => 'field', 'token' => 'name', 'text' => '', 'x' => 34, 'y' => 5, 'w' => 49, 'h' => 12, 'fontSize' => 9, 'color' => '#0f172a', 'align' => 'left', 'bold' => true],
-            ['id' => 'type1', 'kind' => 'field', 'token' => 'type', 'text' => '', 'x' => 34, 'y' => 18, 'w' => 49, 'h' => 6, 'fontSize' => 8, 'color' => '#334155', 'align' => 'left', 'bold' => false],
-            ['id' => 'place1', 'kind' => 'field', 'token' => 'site', 'text' => '', 'x' => 34, 'y' => 25, 'w' => 49, 'h' => 8, 'fontSize' => 7, 'color' => '#334155', 'align' => 'left', 'bold' => false],
-            ['id' => 'key1', 'kind' => 'field', 'token' => 'key', 'text' => '', 'x' => 34, 'y' => 35, 'w' => 49, 'h' => 7, 'fontSize' => 11, 'color' => '#0047BB', 'align' => 'left', 'bold' => true],
-            ['id' => 'scan1', 'kind' => 'text', 'token' => '', 'text' => 'Сканируйте для заявки', 'x' => 34, 'y' => 44, 'w' => 49, 'h' => 6, 'fontSize' => 7, 'color' => '#64748b', 'align' => 'left', 'bold' => false],
+            ['id' => 'qr1', 'kind' => 'qr', 'token' => 'asset', 'text' => '', 'x' => 3, 'y' => 4, 'w' => 22, 'h' => 22, 'fontSize' => 8, 'color' => '#0f172a', 'align' => 'left', 'bold' => false],
+            ['id' => 'name1', 'kind' => 'field', 'token' => 'name', 'text' => '', 'x' => 28, 'y' => 4, 'w' => 55, 'h' => 11, 'fontSize' => 9, 'color' => '#0f172a', 'align' => 'left', 'bold' => true],
+            ['id' => 'type1', 'kind' => 'field', 'token' => 'type', 'text' => '', 'x' => 28, 'y' => 16, 'w' => 55, 'h' => 6, 'fontSize' => 8, 'color' => '#334155', 'align' => 'left', 'bold' => false],
+            ['id' => 'place1', 'kind' => 'field', 'token' => 'site', 'text' => '', 'x' => 28, 'y' => 23, 'w' => 55, 'h' => 8, 'fontSize' => 7, 'color' => '#334155', 'align' => 'left', 'bold' => false],
+            ['id' => 'key1', 'kind' => 'field', 'token' => 'key', 'text' => '', 'x' => 28, 'y' => 33, 'w' => 55, 'h' => 7, 'fontSize' => 11, 'color' => '#0047BB', 'align' => 'left', 'bold' => true],
+            ['id' => 'scan1', 'kind' => 'text', 'token' => '', 'text' => 'Сканируйте для заявки', 'x' => 28, 'y' => 43, 'w' => 55, 'h' => 6, 'fontSize' => 7, 'color' => '#64748b', 'align' => 'left', 'bold' => false],
         ],
     ];
 }

@@ -160,7 +160,7 @@ function normalizeProjectFields($fields) {
         $out[] = $normalized;
     }
     foreach ($defaults as $field) {
-        if (empty($seen[$field['id']])) {
+        if (!empty($field['locked']) && empty($seen[$field['id']])) {
             $out[] = $field;
         }
     }
@@ -234,8 +234,12 @@ function collectProjectFieldsFromPost($source) {
     $enabled = is_array($source['field_enabled'] ?? null) ? $source['field_enabled'] : [];
     $required = is_array($source['field_required'] ?? null) ? $source['field_required'] : [];
     $options = is_array($source['field_options'] ?? null) ? $source['field_options'] : [];
+    $delete = is_array($source['field_delete'] ?? null) ? $source['field_delete'] : [];
     foreach ($ids as $index => $id) {
         $id = (string)$id;
+        if (!empty($delete[$id]) && !in_array($id, ['login', 'subject', 'message'], true)) {
+            continue;
+        }
         $fields[] = [
             'id' => $id,
             'kind' => $kinds[$index] ?? 'text',

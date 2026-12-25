@@ -45,7 +45,7 @@ adminHeader('Печать QR', 'print');
         <button type="submit">Найти</button>
         <button type="button" id="printBtn">Печать выбранных</button>
     </form>
-    <p class="muted">Найдено <strong id="foundCount">0</strong> из <strong><?= (int)$catalogCount ?></strong> в проекте «<?= h($project['name'] ?? $projectKey) ?>». Отметьте только те QR, которые нужно напечатать. Сейчас выбрано: <strong id="selectedCount">0</strong>.</p>
+    <p class="muted">Найдено <strong id="foundCount">0</strong> из <strong><?= (int)$catalogCount ?></strong> в проекте «<?= h($project['name'] ?? $projectKey) ?>». Показаны <strong id="pageRange">0</strong>. Отметьте только те QR, которые нужно напечатать. Сейчас выбрано: <strong id="selectedCount">0</strong>.</p>
     <?php if ($catalogCount === 0): ?>
         <p style="margin-top:10px">Справочник проекта пуст. <a href="catalog.php?project=<?= h(urlencode($projectKey)) ?>">Загрузите Excel или добавьте оборудование вручную</a>.</p>
     <?php endif; ?>

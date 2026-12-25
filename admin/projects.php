@@ -53,7 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'fields') {
         $error = saveProjectFields($_POST['key'] ?? '', collectProjectFieldsFromPost($_POST));
         if ($error === '') {
-            $ok = 'Поля проекта сохранены.';
+            $openKey = normalizeProjectKey($_POST['key'] ?? '');
+            header('Location: projects.php?open=' . rawurlencode($openKey) . '#fields-' . rawurlencode($openKey));
+            exit;
         }
     } else {
         $error = 'Неизвестное действие.';
@@ -61,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $projects = loadProjects();
+$openFields = normalizeProjectKey($_GET['open'] ?? '');
 adminHeader('Проекты', 'projects');
 ?>
 <?php if ($ok): ?><div class="alert alert-ok"><?= h($ok) ?></div><?php endif; ?>
@@ -135,59 +138,64 @@ adminHeader('Проекты', 'projects');
             <?php endif; ?>
         </div>
     </form>
-    <form method="post" class="fields-form">
-        <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
-        <input type="hidden" name="action" value="fields">
-        <input type="hidden" name="key" value="<?= h($project['key']) ?>">
-        <h2 class="section-title">Поля заявки</h2>
-        <p class="muted field-note">Эти поля показываются только в форме этого проекта. Логин, тема и описание остаются обязательными.</p>
-        <div class="field-list">
-            <?php foreach ($fields as $field): ?>
-                <div class="field-row">
-                    <input type="hidden" name="field_id[]" value="<?= h($field['id']) ?>">
-                    <input type="hidden" name="field_kind[]" value="<?= h($field['kind']) ?>">
-                    <label class="check-line">
-                        <input type="checkbox" name="field_enabled[<?= h($field['id']) ?>]" value="1" <?= !empty($field['enabled']) ? 'checked' : '' ?> <?= !empty($field['locked']) ? 'disabled' : '' ?>>
-                        Показывать
-                    </label>
-                    <?php if (!empty($field['locked'])): ?>
-                        <input type="hidden" name="field_enabled[<?= h($field['id']) ?>]" value="1">
-                    <?php endif; ?>
-                    <input name="field_label[]" value="<?= h($field['label']) ?>" aria-label="Название поля">
-                    <label class="check-line">
-                        <input type="checkbox" name="field_required[<?= h($field['id']) ?>]" value="1" <?= !empty($field['required']) ? 'checked' : '' ?> <?= !empty($field['locked']) ? 'disabled' : '' ?>>
-                        Обязательное
-                    </label>
-                    <?php if (!empty($field['locked'])): ?>
-                        <input type="hidden" name="field_required[<?= h($field['id']) ?>]" value="1">
-                    <?php endif; ?>
-                    <?php if ($field['kind'] === 'select'): ?>
-                        <textarea name="field_options[]" rows="3" placeholder="Каждый вариант с новой строки"><?= h(implode("\n", $field['options'])) ?></textarea>
-                    <?php else: ?>
-                        <input type="hidden" name="field_options[]" value="">
-                    <?php endif; ?>
+    <details class="fields-panel" id="fields-<?= h($project['key']) ?>" <?= $openFields === $project['key'] ? 'open' : '' ?>>
+        <summary>Поля заявки · <?= count($fields) ?></summary>
+        <form method="post" class="fields-form">
+            <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+            <input type="hidden" name="action" value="fields">
+            <input type="hidden" name="key" value="<?= h($project['key']) ?>">
+            <p class="muted field-note">Эти поля показываются только в форме этого проекта. Логин, тема и описание остаются обязательными. Остальные поля можно удалить.</p>
+            <div class="field-list">
+                <?php foreach ($fields as $field): ?>
+                    <div class="field-row">
+                        <input type="hidden" name="field_id[]" value="<?= h($field['id']) ?>">
+                        <input type="hidden" name="field_kind[]" value="<?= h($field['kind']) ?>">
+                        <label class="check-line">
+                            <input type="checkbox" name="field_enabled[<?= h($field['id']) ?>]" value="1" <?= !empty($field['enabled']) ? 'checked' : '' ?> <?= !empty($field['locked']) ? 'disabled' : '' ?>>
+                            Показывать
+                        </label>
+                        <?php if (!empty($field['locked'])): ?>
+                            <input type="hidden" name="field_enabled[<?= h($field['id']) ?>]" value="1">
+                        <?php endif; ?>
+                        <input name="field_label[]" value="<?= h($field['label']) ?>" aria-label="Название поля">
+                        <label class="check-line">
+                            <input type="checkbox" name="field_required[<?= h($field['id']) ?>]" value="1" <?= !empty($field['required']) ? 'checked' : '' ?> <?= !empty($field['locked']) ? 'disabled' : '' ?>>
+                            Обязательное
+                        </label>
+                        <?php if (!empty($field['locked'])): ?>
+                            <input type="hidden" name="field_required[<?= h($field['id']) ?>]" value="1">
+                            <span class="muted">Обязательное поле</span>
+                        <?php else: ?>
+                            <button type="button" class="btn-danger field-delete">Удалить</button>
+                        <?php endif; ?>
+                        <?php if ($field['kind'] === 'select'): ?>
+                            <textarea name="field_options[]" rows="3" placeholder="Каждый вариант с новой строки"><?= h(implode("\n", $field['options'])) ?></textarea>
+                        <?php else: ?>
+                            <input type="hidden" name="field_options[]" value="">
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <div class="grid">
+                <div>
+                    <label for="new-label-<?= h($project['key']) ?>">Новое поле</label>
+                    <input id="new-label-<?= h($project['key']) ?>" name="new_field_label" placeholder="Например: Отдел">
                 </div>
-            <?php endforeach; ?>
-        </div>
-        <div class="grid">
-            <div>
-                <label for="new-label-<?= h($project['key']) ?>">Новое поле</label>
-                <input id="new-label-<?= h($project['key']) ?>" name="new_field_label" placeholder="Например: Отдел">
+                <div>
+                    <label for="new-kind-<?= h($project['key']) ?>">Тип поля</label>
+                    <select id="new-kind-<?= h($project['key']) ?>" name="new_field_kind">
+                        <option value="text">Строка</option>
+                        <option value="textarea">Текст</option>
+                        <option value="select">Список</option>
+                    </select>
+                </div>
             </div>
-            <div>
-                <label for="new-kind-<?= h($project['key']) ?>">Тип поля</label>
-                <select id="new-kind-<?= h($project['key']) ?>" name="new_field_kind">
-                    <option value="text">Строка</option>
-                    <option value="textarea">Текст</option>
-                    <option value="select">Список</option>
-                </select>
-            </div>
-        </div>
-        <label for="new-options-<?= h($project['key']) ?>">Варианты списка, каждый с новой строки</label>
-        <textarea id="new-options-<?= h($project['key']) ?>" name="new_field_options" rows="3" placeholder="Для типа «Список»"></textarea>
-        <label class="check-line"><input type="checkbox" name="new_field_required" value="1"> Новое поле обязательное</label>
-        <button type="submit">Сохранить поля</button>
-    </form>
+            <label for="new-options-<?= h($project['key']) ?>">Варианты списка, каждый с новой строки</label>
+            <textarea id="new-options-<?= h($project['key']) ?>" name="new_field_options" rows="3" placeholder="Для типа «Список»"></textarea>
+            <label class="check-line"><input type="checkbox" name="new_field_required" value="1"> Новое поле обязательное</label>
+            <button type="submit">Сохранить поля</button>
+        </form>
+    </details>
 </div>
 <?php endforeach; ?>
 <div class="card">
@@ -210,4 +218,12 @@ adminHeader('Проекты', 'projects');
         <button type="submit">Добавить проект</button>
     </form>
 </div>
+<script>
+document.querySelectorAll('.field-delete').forEach(function (button) {
+    button.addEventListener('click', function () {
+        var row = button.closest('.field-row');
+        if (row) row.remove();
+    });
+});
+</script>
 <?php adminFooter(); ?>
