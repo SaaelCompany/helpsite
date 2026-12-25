@@ -25,6 +25,13 @@ assertTrue(($asset['name'] ?? '') !== '', 'BZSO-10 has a name');
 assertTrue(($asset['branch'] ?? '') === 'Усть-Лабинск', 'BZSO-10 branch is Усть-Лабинск');
 assertTrue(($asset['project'] ?? '') === 'bzso', 'BZSO-10 belongs to default project');
 assertTrue(findAsset('NO-SUCH-KEY') === null, 'unknown key is missing');
+$allAssets = searchAssets('', 0, 'bzso');
+assertTrue(count($allAssets) === 3650, 'print search can return the full catalog');
+assertTrue(($allAssets[0]['site'] ?? '') <= ($allAssets[1]['site'] ?? ''), 'assets are sorted by site');
+$siteAssets = searchAssets('', 0, 'bzso', 'Регионы / Усть-Лабинск / ОЛД');
+assertTrue(count($siteAssets) === 9, 'site filter returns every asset of that site');
+assertTrue(($siteAssets[0]['site'] ?? '') === 'Регионы / Усть-Лабинск / ОЛД', 'site filter keeps the selected site');
+assertTrue(count(catalogSites('bzso')) === 85, 'catalog exposes all sites');
 assertTrue(branchFromSite('Москва / Рязанка / ОЛД') === 'Москва', 'Moscow site maps to Москва');
 assertTrue(branchFromSite('Регионы / Казань / Хирургия') === 'Казань', 'region site maps to city');
 
@@ -68,13 +75,24 @@ assertTrue(validateTicket($plain) === [], 'plain ticket still validates');
 
 $leftover = [];
 foreach (loadProjects() as $project) {
-    if ($project['key'] !== 'labtest') {
+    if ($project['key'] !== 'labtest' && $project['key'] !== 'klinika-s-nulya') {
         $leftover[] = $project;
     }
 }
 saveProjects($leftover);
 $created = createProject('labtest', 'Тестовая клиника', 'help-lab@example.ru', '@example.ru');
 assertTrue($created === '', 'second project can be created');
+assertTrue(count(loadCatalog('labtest')['assets']) === 0, 'new project starts with an empty catalog');
+$fromScratch = createProject('', 'Клиника с нуля', 'help-new@example.ru', '@example.ru');
+assertTrue($fromScratch === '', 'project can be created from a Russian name');
+assertTrue(findProject('klinika-s-nulya') !== null, 'Russian project name becomes a latin key');
+assertTrue(upsertCatalogAsset('klinika-s-nulya', [
+    'key' => 'NEW-1',
+    'name' => 'Новый аппарат',
+    'site' => 'Регионы / Казань / Тест',
+    'room' => '7',
+]) === '', 'equipment can be added manually');
+assertTrue((findAsset('NEW-1', 'klinika-s-nulya')['name'] ?? '') === 'Новый аппарат', 'manual asset is stored in the new project');
 $labCatalog = [
     'count' => 1,
     'branches' => ['Казань'],
@@ -116,17 +134,19 @@ assertTrue(strpos(ticketUrlForKey('LAB-1', 'labtest'), 'project=labtest') !== fa
 
 $remaining = [];
 foreach (loadProjects() as $project) {
-    if ($project['key'] !== 'labtest') {
+    if ($project['key'] !== 'labtest' && $project['key'] !== 'klinika-s-nulya') {
         $remaining[] = $project;
     }
 }
 saveProjects($remaining);
-$labDir = projectDir('labtest');
-if (is_file($labDir . '/equipment.json')) {
-    unlink($labDir . '/equipment.json');
-}
-if (is_dir($labDir)) {
-    rmdir($labDir);
+foreach (['labtest', 'klinika-s-nulya'] as $cleanupKey) {
+    $cleanupDir = projectDir($cleanupKey);
+    if (is_file($cleanupDir . '/equipment.json')) {
+        unlink($cleanupDir . '/equipment.json');
+    }
+    if (is_dir($cleanupDir)) {
+        rmdir($cleanupDir);
+    }
 }
 
 $parsedBook = parseEquipmentWorkbook(dirname(__DIR__) . '/equipment-RMO (4).xlsx');

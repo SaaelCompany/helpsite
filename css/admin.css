@@ -130,6 +130,12 @@ th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e2e8f0; 
 .range-value { float: right; color: #64748b; font-weight: 500; }
 .print-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 .labels { display: flex; flex-wrap: wrap; gap: 12px; }
+.site-heading {
+    flex: 1 0 100%;
+    font-size: 16px;
+    margin: 8px 0 0;
+    color: #0f172a;
+}
 .label-sheet {
     position: relative;
     background: #fff;
@@ -144,7 +150,7 @@ th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e2e8f0; 
     .designer { grid-template-columns: 1fr; }
 }
 @media print {
-    .admin-nav, .print-toolbar, h1, .no-print { display: none !important; }
+    .admin-nav, .print-toolbar, h1, .no-print, .site-heading { display: none !important; }
     .admin-main, body { background: #fff; padding: 0; }
     .card { box-shadow: none; padding: 0; }
 }

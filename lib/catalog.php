@@ -14,23 +14,44 @@ function catalogPath($projectKey = null) {
     return $path;
 }
 
-function loadCatalog($projectKey = null) {
+function catalogCacheStore($projectKey = null, $entry = null, $reset = false) {
     static $cache = [];
+    if ($reset) {
+        if ($projectKey === null) {
+            $cache = [];
+        } else {
+            unset($cache[$projectKey]);
+        }
+        return $cache;
+    }
+    if ($entry !== null) {
+        $cache[$projectKey] = $entry;
+    }
+    return $cache;
+}
+
+function resetCatalogCache($projectKey = null) {
+    catalogCacheStore($projectKey, null, true);
+}
+
+function loadCatalog($projectKey = null) {
     $projectKey = normalizeProjectKey($projectKey ?: defaultProjectKey());
     $path = catalogPath($projectKey);
     $currentMtime = is_file($path) ? filemtime($path) : 0;
-    if (isset($cache[$projectKey]) && $cache[$projectKey]['mtime'] === $currentMtime) {
+    $currentSize = is_file($path) ? filesize($path) : 0;
+    $cache = catalogCacheStore();
+    if (isset($cache[$projectKey]) && $cache[$projectKey]['mtime'] === $currentMtime && $cache[$projectKey]['size'] === $currentSize) {
         return $cache[$projectKey]['catalog'];
     }
     if (!is_file($path)) {
         $catalog = ['count' => 0, 'branches' => [], 'assets' => [], 'project' => $projectKey];
-        $cache[$projectKey] = ['mtime' => $currentMtime, 'catalog' => $catalog];
+        catalogCacheStore($projectKey, ['mtime' => $currentMtime, 'size' => $currentSize, 'catalog' => $catalog]);
         return $catalog;
     }
     $decoded = json_decode(file_get_contents($path), true);
     if (!is_array($decoded)) {
         $catalog = ['count' => 0, 'branches' => [], 'assets' => [], 'project' => $projectKey];
-        $cache[$projectKey] = ['mtime' => $currentMtime, 'catalog' => $catalog];
+        catalogCacheStore($projectKey, ['mtime' => $currentMtime, 'size' => $currentSize, 'catalog' => $catalog]);
         return $catalog;
     }
     $catalog = $decoded;
@@ -41,7 +62,7 @@ function loadCatalog($projectKey = null) {
         $catalog['branches'] = [];
     }
     $catalog['project'] = $projectKey;
-    $cache[$projectKey] = ['mtime' => $currentMtime, 'catalog' => $catalog];
+    catalogCacheStore($projectKey, ['mtime' => $currentMtime, 'size' => $currentSize, 'catalog' => $catalog]);
     return $catalog;
 }
 
@@ -81,6 +102,103 @@ function catalogBranches($projectKey = null) {
     return $branches;
 }
 
+function catalogSites($projectKey = null) {
+    $catalog = loadCatalog($projectKey);
+    $sites = [];
+    foreach ($catalog['assets'] as $asset) {
+        $site = trim((string)($asset['site'] ?? ''));
+        if ($site === '') {
+            $site = 'Без площадки';
+        }
+        $sites[$site] = true;
+    }
+    $list = array_keys($sites);
+    sort($list, SORT_STRING);
+    return $list;
+}
+
+function emptyCatalog($projectKey) {
+    return [
+        'count' => 0,
+        'branches' => [],
+        'assets' => [],
+        'source' => 'пустой справочник',
+        'updatedAt' => date('c'),
+        'project' => normalizeProjectKey($projectKey),
+    ];
+}
+
+function catalogBranchList($assets) {
+    $formBranches = ['Москва', 'Санкт-Петербург', 'Уфа', 'Усть-Лабинск', 'Казань', 'Нижний Новгород', 'Краснодар', 'Сочи', 'Каменск-Уральский'];
+    $branches = [];
+    $seen = [];
+    foreach ($formBranches as $branch) {
+        $branches[] = $branch;
+        $seen[$branch] = true;
+    }
+    foreach ($assets as $asset) {
+        $branch = trim((string)($asset['branch'] ?? ''));
+        if ($branch === '' && !empty($asset['site'])) {
+            $branch = branchFromSite($asset['site']);
+        }
+        if ($branch !== '' && empty($seen[$branch])) {
+            $branches[] = $branch;
+            $seen[$branch] = true;
+        }
+    }
+    return $branches;
+}
+
+function normalizeCatalogAsset($asset) {
+    $key = normalizeAssetKey($asset['key'] ?? '');
+    if ($key === '' || !isValidAssetKey($key)) {
+        return null;
+    }
+    $site = trim((string)($asset['site'] ?? ''));
+    $branch = trim((string)($asset['branch'] ?? ''));
+    if ($branch === '' && $site !== '') {
+        $branch = branchFromSite($site);
+    }
+    return [
+        'key' => $key,
+        'name' => trim((string)($asset['name'] ?? '')),
+        'type' => trim((string)($asset['type'] ?? '')),
+        'status' => trim((string)($asset['status'] ?? '')),
+        'site' => $site,
+        'branch' => $branch,
+        'mol' => trim((string)($asset['mol'] ?? '')),
+        'issued' => trim((string)($asset['issued'] ?? '')),
+        'model' => trim((string)($asset['model'] ?? '')),
+        'vendor' => trim((string)($asset['vendor'] ?? '')),
+        'sn' => trim((string)($asset['sn'] ?? '')),
+        'room' => trim((string)($asset['room'] ?? '')),
+        'inv' => trim((string)($asset['inv'] ?? '')),
+    ];
+}
+
+function upsertCatalogAsset($projectKey, $asset) {
+    require_once __DIR__ . '/xlsx.php';
+    $normalized = normalizeCatalogAsset($asset);
+    if (!$normalized) {
+        return 'Ключ оборудования указан неверно.';
+    }
+    if ($normalized['name'] === '') {
+        return 'Укажите название оборудования.';
+    }
+    $catalog = loadCatalog($projectKey);
+    if (!isset($catalog['assets']) || !is_array($catalog['assets'])) {
+        $catalog = emptyCatalog($projectKey);
+    }
+    $catalog['assets'][$normalized['key']] = $normalized;
+    $catalog['count'] = count($catalog['assets']);
+    $catalog['branches'] = catalogBranchList($catalog['assets']);
+    $catalog['updatedAt'] = date('c');
+    if (empty($catalog['source']) || $catalog['source'] === 'пустой справочник') {
+        $catalog['source'] = 'ручное заполнение';
+    }
+    return saveCatalog($catalog, $projectKey) ? '' : 'Не удалось сохранить оборудование.';
+}
+
 function branchFromSite($site) {
     $parts = array_values(array_filter(array_map('trim', explode('/', (string)$site)), function ($part) {
         return $part !== '';
@@ -97,15 +215,27 @@ function branchFromSite($site) {
     return $parts[0];
 }
 
-function searchAssets($query, $limit = 50, $projectKey = null) {
+function assetSiteLabel($asset) {
+    $site = trim((string)($asset['site'] ?? ''));
+    return $site !== '' ? $site : 'Без площадки';
+}
+
+function searchAssets($query, $limit = 50, $projectKey = null, $site = '') {
     $query = trim((string)$query);
+    $site = trim((string)$site);
     $exact = $query !== '' ? findAsset($query, $projectKey) : null;
     if ($exact) {
-        return [publicAsset($exact)];
+        if ($site === '' || assetSiteLabel($exact) === $site) {
+            return [publicAsset($exact)];
+        }
+        return [];
     }
     $catalog = loadCatalog($projectKey);
     $out = [];
     foreach ($catalog['assets'] as $asset) {
+        if ($site !== '' && assetSiteLabel($asset) !== $site) {
+            continue;
+        }
         if ($query !== '') {
             $haystack = mb_strtoupper(($asset['key'] ?? '') . ' ' . ($asset['name'] ?? '') . ' ' . ($asset['site'] ?? '') . ' ' . ($asset['inv'] ?? '') . ' ' . ($asset['sn'] ?? ''));
             if (mb_strpos($haystack, mb_strtoupper($query)) === false) {
@@ -114,9 +244,16 @@ function searchAssets($query, $limit = 50, $projectKey = null) {
         }
         $asset['project'] = $catalog['project'];
         $out[] = publicAsset($asset);
-        if (count($out) >= $limit) {
-            break;
+    }
+    usort($out, function ($left, $right) {
+        $siteCmp = strcasecmp(assetSiteLabel($left), assetSiteLabel($right));
+        if ($siteCmp !== 0) {
+            return $siteCmp;
         }
+        return strcasecmp((string)($left['key'] ?? ''), (string)($right['key'] ?? ''));
+    });
+    if ($limit > 0 && count($out) > $limit) {
+        $out = array_slice($out, 0, $limit);
     }
     return $out;
 }
