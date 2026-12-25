@@ -317,8 +317,9 @@
             <img src="stp.ico" alt="Логотип клиники Будь Здоров" class="logo-icon-img">
             <div class="logo-text">Клиника <span>«Будь Здоров»</span></div>
         </div>
-        <h1>Техническая поддержка</h1>
-        <div class="subtitle">Отсканируйте QR на оборудовании или заполните форму – заявка будет создана в Jira</div>
+        <h1 id="pageTitle">Техническая поддержка</h1>
+        <div class="subtitle" id="pageSubtitle">Выберите проект или отсканируйте QR на оборудовании – заявка будет создана в Jira</div>
+        <div id="projectBanner" class="asset-card" aria-live="polite"></div>
 
         <div id="alertBox" class="alert"></div>
         <div id="assetCard" class="asset-card" aria-live="polite"></div>
@@ -332,7 +333,7 @@
                         <option value="">-- Выберите --</option>
                     </select>
                 </div>
-                <div class="input-hint">У каждого проекта свой справочник и свой адрес, на который уходит заявка</div>
+                <div class="input-hint">Сначала выберите проект. У каждого проекта свой справочник, свои QR и свой адрес заявок</div>
             </div>
 
             <div class="form-group">
@@ -440,7 +441,13 @@
             const subjectInput = document.getElementById('subject');
             const projectSelect = document.getElementById('project');
             const projectGroup = document.getElementById('projectGroup');
+            const projectBanner = document.getElementById('projectBanner');
+            const pageTitle = document.getElementById('pageTitle');
+            const pageSubtitle = document.getElementById('pageSubtitle');
             const mailDomainHint = document.getElementById('mailDomainHint');
+            const defaultBranches = Array.prototype.map.call(branchSelect.options, function(option) {
+                return option.value;
+            }).filter(Boolean);
             let loadedAsset = null;
             let lookupTimer = null;
             let autoBranch = '';
@@ -477,13 +484,50 @@
             }
 
             function applyProject(project) {
-                if (!project) return;
+                if (!project) {
+                    pageTitle.textContent = 'Техническая поддержка';
+                    document.title = 'Техническая поддержка | Будь Здоров';
+                    pageSubtitle.textContent = 'Выберите проект или отсканируйте QR на оборудовании – заявка будет создана в Jira';
+                    return;
+                }
                 projectSelect.value = project.key;
                 mailDomain = project.mailFromDomain || '@bzklinika.ru';
                 mailDomainHint.textContent = mailDomain;
+                pageTitle.textContent = project.name;
+                document.title = project.name;
+                pageSubtitle.textContent = lockProject
+                    ? 'Заявка по QR уйдёт в проект «' + project.name + '»'
+                    : 'Заявка уйдёт в выбранный проект. QR на оборудовании открывает нужный проект сам';
                 if (loginInput.value.trim()) {
                     fullEmailSpan.textContent = loginInput.value.trim() + mailDomain;
                     previewDiv.style.display = 'block';
+                }
+            }
+
+            function fillBranches(list) {
+                const current = branchSelect.value;
+                const branches = (list && list.length) ? list : defaultBranches;
+                branchSelect.innerHTML = '<option value="">-- Выберите --</option>';
+                branches.forEach(function(branch) {
+                    const option = document.createElement('option');
+                    option.value = branch;
+                    option.textContent = branch;
+                    branchSelect.appendChild(option);
+                });
+                if (current) setBranch(current);
+            }
+
+            async function loadProjectBranches(projectKey) {
+                if (!projectKey) {
+                    fillBranches(defaultBranches);
+                    return;
+                }
+                try {
+                    const response = await fetch('asset.php?branches=1&project=' + encodeURIComponent(projectKey));
+                    const result = await response.json();
+                    fillBranches(result.branches || []);
+                } catch (error) {
+                    fillBranches(defaultBranches);
                 }
             }
 
@@ -496,10 +540,24 @@
                     option.textContent = project.name;
                     projectSelect.appendChild(option);
                 });
-                const preferred = projects.find(function(item) { return item.key === selected; }) || (projects.length === 1 ? projects[0] : null);
+                const fromQr = Boolean(queryProject() || queryKey());
+                const preferred = projects.find(function(item) { return item.key === selected; })
+                    || ((projects.length === 1 && fromQr) ? projects[0] : null);
                 if (preferred) applyProject(preferred);
-                projectGroup.style.display = projects.length > 1 ? '' : 'none';
+                else applyProject(null);
+                projectGroup.style.display = fromQr ? 'none' : '';
+                if (fromQr) {
+                    const locked = preferred || currentProject();
+                    projectBanner.className = 'asset-card show';
+                    projectBanner.innerHTML = locked
+                        ? '<div class="asset-key">' + escapeHtml(locked.name) + '</div><div class="asset-note">Проект взят из QR-кода.</div>'
+                        : '<div class="asset-note">Проект будет определён по ключу оборудования.</div>';
+                } else {
+                    projectBanner.className = 'asset-card';
+                    projectBanner.innerHTML = '';
+                }
                 if (lockProject) projectSelect.disabled = true;
+                if (projectSelect.value) loadProjectBranches(projectSelect.value);
             }
 
             function escapeHtml(value) {
@@ -599,6 +657,13 @@
                             if (project) applyProject(project);
                         }
                         renderAsset(result.asset);
+                        if (queryProject() || queryKey()) {
+                            const locked = currentProject();
+                            if (locked) {
+                                projectBanner.className = 'asset-card show';
+                                projectBanner.innerHTML = '<div class="asset-key">' + escapeHtml(locked.name) + '</div><div class="asset-note">Проект взят из QR-кода.</div>';
+                            }
+                        }
                     } else {
                         renderMissing(key.toUpperCase(), result.message);
                     }
@@ -709,9 +774,11 @@
 
             projectSelect.addEventListener('change', function() {
                 const project = currentProject();
-                if (project) applyProject(project);
+                applyProject(project);
+                loadProjectBranches(projectSelect.value);
                 const value = assetKeyInput.value.trim();
                 if (value) lookupAsset(value, assetKeyInput.readOnly);
+                else clearAsset();
             });
 
             async function bootForm() {
@@ -721,9 +788,9 @@
                 try {
                     const response = await fetch('asset.php?projects=1');
                     const result = await response.json();
-                    fillProjects(result.projects || [], initialProject || result.default || '');
+                    fillProjects(result.projects || [], initialProject);
                 } catch (error) {
-                    fillProjects([{ key: 'bzso', name: 'Будь Здоров', mailFromDomain: '@bzklinika.ru' }], initialProject || 'bzso');
+                    fillProjects([{ key: 'bzso', name: 'Будь Здоров', mailFromDomain: '@bzklinika.ru' }], initialProject);
                 }
                 if (initialKey) {
                     lookupAsset(initialKey, true);

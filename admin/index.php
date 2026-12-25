@@ -21,7 +21,7 @@ adminHeader('Обзор', 'index');
 <div class="card">
     <p>Jira доступна только по электронной почте. У каждого проекта свой ящик: заявка уходит на адрес проекта, к которому относится оборудование.</p>
     <table style="margin-top:14px">
-        <thead><tr><th>Проект</th><th>Ключ</th><th>Почта заявок</th><th>Справочник</th></tr></thead>
+        <thead><tr><th>Проект</th><th>Ключ</th><th>Почта заявок</th><th>QR</th></tr></thead>
         <tbody>
         <?php foreach ($projects as $project): ?>
             <?php $catalog = loadCatalog($project['key']); ?>
@@ -29,7 +29,7 @@ adminHeader('Обзор', 'index');
                 <td><?= h($project['name']) ?></td>
                 <td><?= h($project['key']) ?></td>
                 <td><?= h($project['recipient']) ?></td>
-                <td><?= (int)($catalog['count'] ?? count($catalog['assets'])) ?></td>
+                <td><?php $qrCount = (int)($catalog['count'] ?? count($catalog['assets'])); ?><?= $qrCount > 0 ? ($qrCount . ' QR') : 'нет QR' ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

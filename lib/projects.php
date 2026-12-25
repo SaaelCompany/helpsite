@@ -217,22 +217,15 @@ function findAssetProject($assetKey, $preferredProject = '') {
     require_once __DIR__ . '/catalog.php';
     $preferredProject = normalizeProjectKey($preferredProject);
     if ($preferredProject !== '' && findProject($preferredProject)) {
-        $asset = findAsset($assetKey, $preferredProject);
-        if ($asset) {
-            return [$preferredProject, $asset];
-        }
+        return [$preferredProject, findAsset($assetKey, $preferredProject)];
     }
     foreach (loadProjects() as $project) {
-        if ($project['key'] === $preferredProject) {
-            continue;
-        }
         $asset = findAsset($assetKey, $project['key']);
         if ($asset) {
             return [$project['key'], $asset];
         }
     }
-    $fallback = $preferredProject !== '' && findProject($preferredProject) ? $preferredProject : defaultProjectKey();
-    return [$fallback, null];
+    return [defaultProjectKey(), null];
 }
 
 function requestedProjectKey($source = null) {
@@ -247,12 +240,15 @@ function requestedProjectKey($source = null) {
 }
 
 function publicProjects() {
+    require_once __DIR__ . '/catalog.php';
     $out = [];
     foreach (loadProjects() as $project) {
+        $catalog = loadCatalog($project['key']);
         $out[] = [
             'key' => $project['key'],
             'name' => $project['name'],
             'mailFromDomain' => $project['mailFromDomain'],
+            'assets' => (int)($catalog['count'] ?? count($catalog['assets'])),
         ];
     }
     return $out;

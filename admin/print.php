@@ -23,9 +23,10 @@ adminHeader('Печать QR', 'print');
 ?>
 <div class="card no-print">
     <form method="get" class="print-toolbar">
-        <select name="project" style="max-width:220px;margin:0" onchange="this.form.submit()">
+        <select name="project" style="max-width:320px;margin:0" onchange="this.form.submit()">
             <?php foreach ($projects as $item): ?>
-                <option value="<?= h($item['key']) ?>" <?= $item['key'] === $projectKey ? 'selected' : '' ?>><?= h($item['name']) ?></option>
+                <?php $itemCount = count(loadCatalog($item['key'])['assets']); ?>
+                <option value="<?= h($item['key']) ?>" <?= $item['key'] === $projectKey ? 'selected' : '' ?>><?= h($item['name']) ?> · <?= (int)$itemCount ?> QR</option>
             <?php endforeach; ?>
         </select>
         <select name="site" style="max-width:320px;margin:0" onchange="this.form.submit()">
@@ -38,10 +39,23 @@ adminHeader('Печать QR', 'print');
         <button type="submit">Найти</button>
         <button type="button" onclick="window.print()">Печать</button>
     </form>
-    <p class="muted">Показано <strong><?= count($assets) ?></strong> из <strong><?= (int)$catalogCount ?></strong> <?= ((int)$catalogCount % 10 === 1 && (int)$catalogCount % 100 !== 11) ? 'единицы' : 'единиц' ?> проекта «<?= h($project['name'] ?? $projectKey) ?>». Список отсортирован по площадке и ключу. QR открывает заявку: <?= h($siteUrl) ?>/index.html?project=<?= h($projectKey) ?>&amp;key=...</p>
+    <p class="muted">Показано <strong><?= count($assets) ?></strong> из <strong><?= (int)$catalogCount ?></strong> <?= ((int)$catalogCount % 10 === 1 && (int)$catalogCount % 100 !== 11) ? 'единицы' : 'единиц' ?> проекта «<?= h($project['name'] ?? $projectKey) ?>». Список отсортирован по площадке и ключу. QR открывает заявку этого проекта: <?= h($siteUrl) ?>/index.html?project=<?= h($projectKey) ?>&amp;key=...</p>
     <?php if ($catalogCount === 0): ?>
-        <p style="margin-top:10px">Справочник этого проекта пуст. <a href="catalog.php?project=<?= h(urlencode($projectKey)) ?>">Загрузите Excel или добавьте оборудование вручную</a>.</p>
+        <p style="margin-top:10px">У проекта «<?= h($project['name'] ?? $projectKey) ?>» пока нет QR: справочник пуст. <a href="catalog.php?project=<?= h(urlencode($projectKey)) ?>">Загрузите Excel или добавьте оборудование вручную</a>.</p>
     <?php endif; ?>
+    <table style="margin-top:14px">
+        <thead><tr><th>Проект</th><th>QR</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($projects as $item): ?>
+            <?php $itemCount = count(loadCatalog($item['key'])['assets']); ?>
+            <tr>
+                <td><?= h($item['name']) ?></td>
+                <td><?= $itemCount > 0 ? ((int)$itemCount . ' QR') : 'нет QR, справочник пуст' ?></td>
+                <td><a href="print.php?project=<?= h(urlencode($item['key'])) ?>">Открыть печать</a></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
     <div class="card-actions" style="margin-top:12px">
         <button type="button" class="btn-secondary" id="selectAllBtn">Отметить все</button>
         <button type="button" class="btn-secondary" id="selectNoneBtn">Снять все</button>

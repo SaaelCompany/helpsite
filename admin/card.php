@@ -2,15 +2,17 @@
 require_once dirname(__DIR__) . '/lib/auth.php';
 require_once dirname(__DIR__) . '/lib/admin_ui.php';
 require_once dirname(__DIR__) . '/lib/card.php';
+require_once dirname(__DIR__) . '/lib/projects.php';
 requireAdmin();
 
 $layout = loadCardLayout();
+$previewProject = defaultProjectKey();
 adminHeader('Печатная карточка', 'card');
 ?>
 <div class="card">
     <p class="muted">Соберите наклейку: блоки двигаются и меняют размер на листе. Вид, тип блока и поле выбираются списками, размеры — ползунками.</p>
 </div>
-<div id="cardDesigner" class="designer" data-csrf="<?= h(csrfToken()) ?>" data-layout="<?= h(json_encode($layout, JSON_UNESCAPED_UNICODE)) ?>">
+<div id="cardDesigner" class="designer" data-csrf="<?= h(csrfToken()) ?>" data-project="<?= h($previewProject) ?>" data-layout="<?= h(json_encode($layout, JSON_UNESCAPED_UNICODE)) ?>">
     <div>
         <div class="card">
             <div class="grid">

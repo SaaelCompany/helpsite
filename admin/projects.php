@@ -59,7 +59,8 @@ adminHeader('Проекты', 'projects');
         <input id="recipient-<?= h($project['key']) ?>" name="recipient" type="email" value="<?= h($project['recipient']) ?>" required>
         <label for="domain-<?= h($project['key']) ?>">Домен почты сотрудников</label>
         <input id="domain-<?= h($project['key']) ?>" name="mailFromDomain" value="<?= h($project['mailFromDomain']) ?>" required>
-        <p class="muted" style="margin:-6px 0 12px">QR этого проекта: <?= h(publicSiteUrl()) ?>/index.html?project=<?= h($project['key']) ?>&amp;key=BZSO-10</p>
+        <?php $projectAssets = (int)($catalog['count'] ?? count($catalog['assets'])); ?>
+        <p class="muted" style="margin:-6px 0 12px"><?php if ($projectAssets > 0): ?>QR этого проекта: <?= (int)$projectAssets ?> шт., адрес вида <?= h(publicSiteUrl()) ?>/index.html?project=<?= h($project['key']) ?>&amp;key=...<?php else: ?>У этого проекта пока нет QR: справочник пуст. Добавьте оборудование, затем печатайте наклейки.<?php endif; ?></p>
         <div class="card-actions">
             <button type="submit">Сохранить проект</button>
             <a class="btn btn-secondary" href="catalog.php?project=<?= h(urlencode($project['key'])) ?>">Справочник</a>
