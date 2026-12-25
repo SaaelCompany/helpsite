@@ -3,6 +3,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 require_once __DIR__ . '/lib/catalog.php';
+require_once __DIR__ . '/lib/projects.php';
 
 if (isset($_GET['projects'])) {
     echo json_encode([

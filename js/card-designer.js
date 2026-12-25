@@ -155,7 +155,7 @@
             editable: !preview,
             selectedId: preview ? '' : selectedId,
             placeholders: true,
-            ticketUrl: 'index.html?key=' + SAMPLE.key
+            ticketUrl: 'index.html?project=' + encodeURIComponent(root.dataset.project || '') + '&key=' + SAMPLE.key
         });
         widthRange.value = layout.width;
         heightRange.value = layout.height;

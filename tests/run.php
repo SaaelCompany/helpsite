@@ -114,6 +114,21 @@ $labAsset = findAsset('LAB-1', 'labtest');
 assertTrue(is_array($labAsset) && ($labAsset['name'] ?? '') === 'Тестовый аппарат', 'LAB-1 is found in second project');
 list($foundProject, $foundAsset) = findAssetProject('LAB-1', '');
 assertTrue($foundProject === 'labtest' && is_array($foundAsset), 'key without project finds second catalog');
+list($lockedProject, $lockedAsset) = findAssetProject('BZSO-10', 'labtest');
+assertTrue($lockedProject === 'labtest' && $lockedAsset === null, 'QR project does not jump to another catalog');
+$foreignTicket = collectTicket([
+    'login' => 'ivan.petrov',
+    'subject' => 'Не включается',
+    'message' => 'Нет питания',
+    'branch' => 'Казань',
+    'key' => 'BZSO-10',
+    'project' => 'labtest',
+]);
+assertTrue($foreignTicket['project'] === 'labtest', 'ticket stays in the selected project');
+assertTrue($foreignTicket['asset'] === null, 'ticket does not take equipment from another project');
+$public = publicProjects();
+$publicKeys = array_map(function ($item) { return $item['key']; }, $public);
+assertTrue(in_array('labtest', $publicKeys, true), 'public project list includes the second project');
 $labTicket = collectTicket([
     'login' => 'ivan.petrov',
     'subject' => 'Не включается',
