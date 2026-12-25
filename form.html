@@ -203,6 +203,37 @@
         .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,71,187,0.35); }
         .btn-submit:active { transform: scale(0.98); }
         .btn-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: none; }
+        .send-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.28);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 40;
+            padding: 20px;
+        }
+        .send-overlay.show { display: flex; }
+        .send-overlay-card {
+            background: #fff;
+            color: #0f172a;
+            border-radius: 16px;
+            padding: 18px 22px;
+            font-weight: 600;
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .send-spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #cbd5e1;
+            border-top-color: #0047BB;
+            border-radius: 50%;
+            animation: send-spin 0.7s linear infinite;
+        }
+        @keyframes send-spin { to { transform: rotate(360deg); } }
         .footnote {
             margin-top: clamp(14px, 3vw, 20px);
             font-size: clamp(12px, 2.5vw, 13px);
@@ -433,6 +464,9 @@
         </form>
         <div class="footnote">* — поля обязательны для заполнения</div>
     </div>
+    <div id="sendOverlay" class="send-overlay" hidden>
+        <div class="send-overlay-card"><span class="send-spinner" aria-hidden="true"></span> Отправляем заявку...</div>
+    </div>
 
     <script>
         (function() {
@@ -442,6 +476,7 @@
             const fullEmailSpan = document.getElementById('fullEmailDisplay');
             const loginError = document.getElementById('loginError');
             const submitBtn = document.getElementById('submitBtn');
+            const sendOverlay = document.getElementById('sendOverlay');
             const alertBox = document.getElementById('alertBox');
             const recaptchaError = document.getElementById('recaptchaError');
             const assetKeyInput = document.getElementById('assetKey');
@@ -871,6 +906,10 @@
 
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Отправка...';
+                if (sendOverlay) {
+                    sendOverlay.hidden = false;
+                    sendOverlay.className = 'send-overlay show';
+                }
 
                 const formData = new FormData(form);
                 formData.append('project', projectSelect.value);
@@ -887,6 +926,7 @@
                     if (result.success) {
                         alertBox.className = 'alert alert-success show';
                         alertBox.textContent = result.message || 'Заявка успешно отправлена!';
+                        alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         const savedKey = assetKeyInput.value;
                         const savedReadonly = assetKeyInput.readOnly;
                         const savedProject = projectSelect.value;
@@ -905,15 +945,21 @@
                     } else {
                         alertBox.className = 'alert alert-error show';
                         alertBox.textContent = result.message || 'Ошибка при отправке. Попробуйте позже.';
+                        alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         if (window.grecaptcha) grecaptcha.reset();
                     }
                 } catch (error) {
                     alertBox.className = 'alert alert-error show';
                     alertBox.textContent = 'Ошибка соединения. Проверьте интернет.';
+                    alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 } finally {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Отправить заявку';
-                    setTimeout(() => { alertBox.className = 'alert'; }, 5000);
+                    if (sendOverlay) {
+                        sendOverlay.className = 'send-overlay';
+                        sendOverlay.hidden = true;
+                    }
+                    setTimeout(() => { alertBox.className = 'alert'; }, 8000);
                 }
             });
 
