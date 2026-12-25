@@ -149,7 +149,10 @@ $labBody = ticketBody($labTicket, $labTicket['mailFromDomain']);
 $labParsed = parseTicketBody($labBody);
 assertTrue(($labParsed['fields']['Проект'] ?? '') === 'Тестовая клиника', 'parser reads second project');
 assertTrue(($labParsed['fields']['Email'] ?? '') === 'ivan.petrov@example.ru', 'second project email uses its domain');
+assertTrue(strpos(ticketUrlForKey('LAB-1', 'labtest'), 'form.html?') !== false, 'QR url opens the request form');
 assertTrue(strpos(ticketUrlForKey('LAB-1', 'labtest'), 'project=labtest') !== false, 'QR url contains project');
+$logoLayout = normalizeCardLayout(['elements' => [['kind' => 'logo', 'x' => 2, 'y' => 2, 'w' => 18, 'h' => 12]]]);
+assertTrue(($logoLayout['elements'][0]['kind'] ?? '') === 'logo', 'card layout keeps a logo block');
 
 $remaining = [];
 foreach (loadProjects() as $project) {

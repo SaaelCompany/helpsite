@@ -90,7 +90,8 @@ adminHeader('Печать QR', 'print');
         sheet.style.boxShadow = 'none';
         wrap.appendChild(sheet);
         HelpCard.renderSheet(sheet, layout, asset, {
-            ticketUrl: siteUrl.replace(/\/$/, '') + '/index.html?project=' + encodeURIComponent(projectKey) + '&key=' + encodeURIComponent(asset.key)
+            ticketUrl: siteUrl.replace(/\/$/, '') + '/form.html?project=' + encodeURIComponent(projectKey) + '&key=' + encodeURIComponent(asset.key),
+            logoUrl: <?= json_encode(cardLogoUrl(true), JSON_UNESCAPED_UNICODE) ?>
         });
         return wrap;
     }
