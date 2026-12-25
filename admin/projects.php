@@ -44,6 +44,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($error === '') {
             $ok = 'Проект сохранён.';
         }
+    } elseif ($action === 'move') {
+        $error = moveProject($_POST['key'] ?? '', $_POST['direction'] ?? '');
+        if ($error === '') {
+            header('Location: projects.php');
+            exit;
+        }
+    } elseif ($action === 'fields') {
+        $error = saveProjectFields($_POST['key'] ?? '', collectProjectFieldsFromPost($_POST));
+        if ($error === '') {
+            $ok = 'Поля проекта сохранены.';
+        }
     } else {
         $error = 'Неизвестное действие.';
     }
@@ -55,11 +66,38 @@ adminHeader('Проекты', 'projects');
 <?php if ($ok): ?><div class="alert alert-ok"><?= h($ok) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert alert-error"><?= h($error) ?></div><?php endif; ?>
 <div class="card">
-    <p>У каждого проекта своя иконка, свой почтовый ящик и своя форма заявки. QR-коды нужны не всем проектам: их можно включить только там, где оборудование маркируется наклейками.</p>
+    <p>У каждого проекта своя иконка, свой почтовый ящик и свои поля заявки. Порядок карточек ниже задаёт порядок порталов на странице выбора проекта. QR-коды нужны не всем проектам: их можно включить только там, где оборудование маркируется наклейками.</p>
+</div>
+<div class="card">
+    <h2 class="section-title">Порядок порталов</h2>
+    <ol class="portal-order">
+        <?php foreach ($projects as $index => $project): ?>
+            <li>
+                <span><?= h($project['name']) ?></span>
+                <span class="portal-order-actions">
+                    <form method="post">
+                        <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+                        <input type="hidden" name="action" value="move">
+                        <input type="hidden" name="key" value="<?= h($project['key']) ?>">
+                        <input type="hidden" name="direction" value="up">
+                        <button type="submit" class="btn-secondary" <?= $index === 0 ? 'disabled' : '' ?>>Выше</button>
+                    </form>
+                    <form method="post">
+                        <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+                        <input type="hidden" name="action" value="move">
+                        <input type="hidden" name="key" value="<?= h($project['key']) ?>">
+                        <input type="hidden" name="direction" value="down">
+                        <button type="submit" class="btn-secondary" <?= $index === count($projects) - 1 ? 'disabled' : '' ?>>Ниже</button>
+                    </form>
+                </span>
+            </li>
+        <?php endforeach; ?>
+    </ol>
 </div>
 <?php foreach ($projects as $project): ?>
 <?php $catalog = loadCatalog($project['key']); ?>
 <?php $iconUrl = projectIconUrl($project['key']); ?>
+<?php $fields = projectFields($project); ?>
 <div class="card">
     <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
@@ -83,12 +121,12 @@ adminHeader('Проекты', 'projects');
         <label class="check-line"><input type="checkbox" name="qrEnabled" value="1" <?= !empty($project['qrEnabled']) ? 'checked' : '' ?>> В этом проекте используются QR-коды</label>
         <label for="icon-<?= h($project['key']) ?>">Иконка проекта</label>
         <input id="icon-<?= h($project['key']) ?>" name="icon" type="file" accept=".png,.jpg,.jpeg,.webp,.ico,image/png,image/jpeg,image/webp,image/x-icon">
-        <p class="muted" style="margin:-6px 0 12px">PNG, JPG, WEBP или ICO, до 1 МБ. Иконка показывается на форме заявки этого проекта.</p>
+        <p class="muted field-note">PNG, JPG, WEBP или ICO, до 1 МБ. Иконка показывается на форме заявки этого проекта.</p>
         <?php if ($iconUrl): ?>
             <label class="check-line"><input type="checkbox" name="clearIcon" value="1"> Убрать текущую иконку</label>
         <?php endif; ?>
         <?php $projectAssets = (int)($catalog['count'] ?? count($catalog['assets'])); ?>
-        <p class="muted" style="margin:-6px 0 12px"><?php if (empty($project['qrEnabled'])): ?>QR для этого проекта выключены.<?php elseif ($projectAssets > 0): ?>QR этого проекта: <?= (int)$projectAssets ?> шт.<?php else: ?>QR включены, но справочник пока пуст.<?php endif; ?></p>
+        <p class="muted field-note"><?php if (empty($project['qrEnabled'])): ?>QR для этого проекта выключены.<?php elseif ($projectAssets > 0): ?>QR этого проекта: <?= (int)$projectAssets ?> шт.<?php else: ?>QR включены, но справочник пока пуст.<?php endif; ?></p>
         <div class="card-actions">
             <button type="submit">Сохранить проект</button>
             <a class="btn btn-secondary" href="catalog.php?project=<?= h(urlencode($project['key'])) ?>">Справочник</a>
@@ -97,16 +135,69 @@ adminHeader('Проекты', 'projects');
             <?php endif; ?>
         </div>
     </form>
+    <form method="post" class="fields-form">
+        <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+        <input type="hidden" name="action" value="fields">
+        <input type="hidden" name="key" value="<?= h($project['key']) ?>">
+        <h2 class="section-title">Поля заявки</h2>
+        <p class="muted field-note">Эти поля показываются только в форме этого проекта. Логин, тема и описание остаются обязательными.</p>
+        <div class="field-list">
+            <?php foreach ($fields as $field): ?>
+                <div class="field-row">
+                    <input type="hidden" name="field_id[]" value="<?= h($field['id']) ?>">
+                    <input type="hidden" name="field_kind[]" value="<?= h($field['kind']) ?>">
+                    <label class="check-line">
+                        <input type="checkbox" name="field_enabled[<?= h($field['id']) ?>]" value="1" <?= !empty($field['enabled']) ? 'checked' : '' ?> <?= !empty($field['locked']) ? 'disabled' : '' ?>>
+                        Показывать
+                    </label>
+                    <?php if (!empty($field['locked'])): ?>
+                        <input type="hidden" name="field_enabled[<?= h($field['id']) ?>]" value="1">
+                    <?php endif; ?>
+                    <input name="field_label[]" value="<?= h($field['label']) ?>" aria-label="Название поля">
+                    <label class="check-line">
+                        <input type="checkbox" name="field_required[<?= h($field['id']) ?>]" value="1" <?= !empty($field['required']) ? 'checked' : '' ?> <?= !empty($field['locked']) ? 'disabled' : '' ?>>
+                        Обязательное
+                    </label>
+                    <?php if (!empty($field['locked'])): ?>
+                        <input type="hidden" name="field_required[<?= h($field['id']) ?>]" value="1">
+                    <?php endif; ?>
+                    <?php if ($field['kind'] === 'select'): ?>
+                        <textarea name="field_options[]" rows="3" placeholder="Каждый вариант с новой строки"><?= h(implode("\n", $field['options'])) ?></textarea>
+                    <?php else: ?>
+                        <input type="hidden" name="field_options[]" value="">
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <div class="grid">
+            <div>
+                <label for="new-label-<?= h($project['key']) ?>">Новое поле</label>
+                <input id="new-label-<?= h($project['key']) ?>" name="new_field_label" placeholder="Например: Отдел">
+            </div>
+            <div>
+                <label for="new-kind-<?= h($project['key']) ?>">Тип поля</label>
+                <select id="new-kind-<?= h($project['key']) ?>" name="new_field_kind">
+                    <option value="text">Строка</option>
+                    <option value="textarea">Текст</option>
+                    <option value="select">Список</option>
+                </select>
+            </div>
+        </div>
+        <label for="new-options-<?= h($project['key']) ?>">Варианты списка, каждый с новой строки</label>
+        <textarea id="new-options-<?= h($project['key']) ?>" name="new_field_options" rows="3" placeholder="Для типа «Список»"></textarea>
+        <label class="check-line"><input type="checkbox" name="new_field_required" value="1"> Новое поле обязательное</label>
+        <button type="submit">Сохранить поля</button>
+    </form>
 </div>
 <?php endforeach; ?>
 <div class="card">
-    <h2 style="font-size:18px;margin-bottom:12px">Новый проект</h2>
+    <h2 class="section-title">Новый проект</h2>
     <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
         <input type="hidden" name="action" value="create">
         <label for="key">Ключ проекта</label>
         <input id="key" name="key" placeholder="например: marketing или Департамент маркетинга">
-        <p class="muted" style="margin:-6px 0 12px">Можно оставить пустым: ключ соберётся из названия. Русские буквы преобразуются в латиницу.</p>
+        <p class="muted field-note">Можно оставить пустым: ключ соберётся из названия. Русские буквы преобразуются в латиницу.</p>
         <label for="name">Название</label>
         <input id="name" name="name" placeholder="Название проекта" required>
         <label for="recipient">Почта, на которую поступают заявки</label>

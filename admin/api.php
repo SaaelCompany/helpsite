@@ -55,4 +55,91 @@ if ($action === 'search') {
     exit;
 }
 
+if ($action === 'printList') {
+    $projectKey = requestedProjectKey($_GET);
+    if (!projectUsesQr($projectKey)) {
+        echo json_encode(['success' => false, 'message' => 'QR для этого проекта выключены.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $query = trim((string)($_GET['q'] ?? ''));
+    $site = trim((string)($_GET['site'] ?? ''));
+    $page = max(1, (int)($_GET['page'] ?? 1));
+    $limit = 80;
+    $assets = searchAssets($query, 0, $projectKey, $site);
+    $total = count($assets);
+    $pages = max(1, (int)ceil($total / $limit));
+    if ($page > $pages) {
+        $page = $pages;
+    }
+    $slice = array_slice($assets, ($page - 1) * $limit, $limit);
+    $items = [];
+    foreach ($slice as $asset) {
+        $items[] = [
+            'key' => $asset['key'],
+            'name' => $asset['name'],
+            'site' => assetSiteLabel($asset),
+        ];
+    }
+    echo json_encode([
+        'success' => true,
+        'project' => $projectKey,
+        'page' => $page,
+        'pages' => $pages,
+        'total' => $total,
+        'assets' => $items,
+        'siteUrl' => publicSiteUrl(),
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($action === 'printKeys') {
+    $projectKey = requestedProjectKey($_GET);
+    if (!projectUsesQr($projectKey)) {
+        echo json_encode(['success' => false, 'message' => 'QR для этого проекта выключены.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $query = trim((string)($_GET['q'] ?? ''));
+    $site = trim((string)($_GET['site'] ?? ''));
+    $keys = [];
+    foreach (searchAssets($query, 0, $projectKey, $site) as $asset) {
+        $keys[] = $asset['key'];
+    }
+    echo json_encode([
+        'success' => true,
+        'project' => $projectKey,
+        'keys' => $keys,
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($action === 'printAssets' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+    $raw = json_decode((string)file_get_contents('php://input'), true);
+    if (!is_array($raw)) {
+        $raw = $_POST;
+    }
+    $projectKey = requestedProjectKey($raw);
+    $keys = $raw['keys'] ?? [];
+    if (!is_array($keys)) {
+        $keys = [];
+    }
+    $assets = [];
+    foreach ($keys as $key) {
+        $asset = findAsset($key, $projectKey);
+        if ($asset) {
+            $assets[] = publicAsset($asset);
+        }
+        if (count($assets) >= 200) {
+            break;
+        }
+    }
+    echo json_encode([
+        'success' => true,
+        'project' => $projectKey,
+        'assets' => $assets,
+        'siteUrl' => publicSiteUrl(),
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 echo json_encode(['success' => false, 'message' => 'Неизвестное действие.'], JSON_UNESCAPED_UNICODE);

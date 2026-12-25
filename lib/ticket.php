@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/fields.php';
 
 function ticketField($source, $name) {
     return trim((string)($source[$name] ?? ''));
@@ -29,6 +30,22 @@ function collectTicket($source) {
     if ($project) {
         $projectKey = $project['key'];
     }
+    $fields = $project ? projectFields($project) : defaultProjectFields();
+    $custom = [];
+    $postedCustom = $source['custom'] ?? [];
+    if (!is_array($postedCustom)) {
+        $postedCustom = [];
+    }
+    foreach ($fields as $field) {
+        if (strpos($field['id'], 'custom_') !== 0 || empty($field['enabled'])) {
+            continue;
+        }
+        $value = trim((string)($postedCustom[$field['id']] ?? ticketField($source, $field['id'])));
+        if ($field['kind'] === 'select' && $value !== '' && !in_array($value, $field['options'], true)) {
+            $value = '';
+        }
+        $custom[$field['id']] = $value;
+    }
 
     if ($asset) {
         if ($branch === '' && !empty($asset['branch'])) {
@@ -52,6 +69,8 @@ function collectTicket($source) {
         'recipient' => $project ? $project['recipient'] : '',
         'mailFromDomain' => $project ? $project['mailFromDomain'] : '@bzklinika.ru',
         'asset' => $asset ? publicAsset($asset) : null,
+        'fields' => $fields,
+        'custom' => $custom,
     ];
 }
 
@@ -73,8 +92,22 @@ function validateTicket($ticket) {
     if ($ticket['message'] === '') {
         $errors[] = 'Введите текст заявки.';
     }
-    if ($ticket['branch'] === '') {
-        $errors[] = 'Выберите филиал.';
+    $fields = $ticket['fields'] ?? defaultProjectFields();
+    foreach ($fields as $field) {
+        if (empty($field['enabled'])) {
+            continue;
+        }
+        if ($field['id'] === 'branch' && !empty($field['required']) && ($ticket['branch'] ?? '') === '') {
+            $errors[] = 'Выберите филиал.';
+        } elseif ($field['id'] === 'phone' && !empty($field['required']) && ($ticket['phone'] ?? '') === '') {
+            $errors[] = 'Введите телефон.';
+        } elseif ($field['id'] === 'room' && !empty($field['required']) && ($ticket['room'] ?? '') === '') {
+            $errors[] = 'Введите номер кабинета.';
+        } elseif ($field['id'] === 'key' && !empty($field['required']) && ($ticket['key'] ?? '') === '') {
+            $errors[] = 'Укажите ключ оборудования.';
+        } elseif (strpos($field['id'], 'custom_') === 0 && !empty($field['required']) && trim((string)(($ticket['custom'][$field['id']] ?? ''))) === '') {
+            $errors[] = 'Заполните поле «' . $field['label'] . '».';
+        }
     }
     if ($ticket['key'] !== '' && !isValidAssetKey($ticket['key'])) {
         $errors[] = 'Ключ оборудования указан неверно.';
@@ -91,7 +124,9 @@ function ticketSubject($ticket) {
     if (!empty($ticket['projectName'])) {
         $parts[] = '[' . $ticket['projectName'] . ']';
     }
-    $parts[] = '[' . $ticket['branch'] . ']';
+    if (!empty($ticket['branch'])) {
+        $parts[] = '[' . $ticket['branch'] . ']';
+    }
     if ($ticket['key'] !== '') {
         $parts[] = '[' . $ticket['key'] . ']';
     }
@@ -117,6 +152,12 @@ function ticketBody($ticket, $allowedDomain) {
     appendTicketLine($lines, 'Филиал', $ticket['branch']);
     appendTicketLine($lines, 'Кабинет', $ticket['room']);
     appendTicketLine($lines, 'Ключ', $ticket['key']);
+    foreach (($ticket['fields'] ?? []) as $field) {
+        if (strpos($field['id'], 'custom_') !== 0 || empty($field['enabled'])) {
+            continue;
+        }
+        appendTicketLine($lines, $field['label'], $ticket['custom'][$field['id']] ?? '');
+    }
 
     $asset = $ticket['asset'];
     if (is_array($asset)) {
