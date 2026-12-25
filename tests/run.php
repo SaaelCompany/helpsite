@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/lib/ticket.php';
 require_once dirname(__DIR__) . '/lib/xlsx.php';
 require_once dirname(__DIR__) . '/lib/card.php';
 require_once dirname(__DIR__) . '/lib/fields.php';
+require_once dirname(__DIR__) . '/lib/store.php';
 
 $failed = 0;
 
@@ -153,6 +154,26 @@ assertTrue(($labParsed['fields']['Email'] ?? '') === 'ivan.petrov@example.ru', '
 assertTrue(strpos(ticketUrlForKey('LAB-1', 'labtest'), 'form.html?') !== false, 'QR url opens the request form');
 assertTrue(strpos(ticketUrlForKey('LAB-1', 'labtest'), 'project=labtest') !== false, 'QR url contains project');
 assertTrue(count(projectFields('bzso')) >= 7, 'default project has form fields');
+assertTrue(substr(dataDir(), -8) === '/storage', 'settings are stored in the storage folder');
+$deletedFields = normalizeProjectFields([
+    ['id' => 'login', 'enabled' => true, 'required' => true, 'label' => 'Логин'],
+    ['id' => 'subject', 'enabled' => true, 'required' => true, 'label' => 'Тема'],
+    ['id' => 'message', 'enabled' => true, 'required' => true, 'label' => 'Описание'],
+]);
+$deletedIds = array_map(function ($field) { return $field['id']; }, $deletedFields);
+assertTrue(!in_array('phone', $deletedIds, true) && !in_array('branch', $deletedIds, true), 'optional fields stay deleted');
+assertTrue(in_array('login', $deletedIds, true) && in_array('subject', $deletedIds, true) && in_array('message', $deletedIds, true), 'locked fields stay after cleanup');
+$postedFields = collectProjectFieldsFromPost([
+    'field_id' => ['login', 'phone', 'subject', 'message'],
+    'field_kind' => ['login', 'phone', 'text', 'textarea'],
+    'field_label' => ['Логин', 'Телефон', 'Тема', 'Описание'],
+    'field_enabled' => ['login' => '1', 'subject' => '1', 'message' => '1'],
+    'field_required' => ['login' => '1', 'subject' => '1', 'message' => '1'],
+    'field_options' => ['', '', '', ''],
+    'field_delete' => ['phone' => '1'],
+]);
+$postedIds = array_map(function ($field) { return $field['id']; }, $postedFields);
+assertTrue(!in_array('phone', $postedIds, true), 'deleted phone field is not saved');
 assertTrue(saveProjectFields('labtest', [
     ['id' => 'login', 'enabled' => true, 'required' => true, 'label' => 'Логин'],
     ['id' => 'subject', 'enabled' => true, 'required' => true, 'label' => 'Тема'],

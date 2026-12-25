@@ -6,7 +6,10 @@ function catalogPath($projectKey = null) {
     $projectKey = normalizeProjectKey($projectKey ?: defaultProjectKey());
     $path = projectDir($projectKey) . '/equipment.json';
     if (!is_file($path) && $projectKey === 'bzso') {
-        $legacy = dirname(__DIR__) . '/data/equipment.json';
+        $legacy = dataDir() . '/equipment.json';
+        if (!is_file($legacy)) {
+            $legacy = legacyDataDir() . '/equipment.json';
+        }
         if (is_file($legacy)) {
             return $legacy;
         }

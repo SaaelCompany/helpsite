@@ -1,7 +1,60 @@
 <?php
 
+function legacyDataDir() {
+    return dirname(__DIR__) . '/data';
+}
+
+function storageDir() {
+    return dirname(__DIR__) . '/storage';
+}
+
+function copyTree($from, $to) {
+    if (!is_dir($from)) {
+        return;
+    }
+    if (!is_dir($to) && !mkdir($to, 0755, true) && !is_dir($to)) {
+        return;
+    }
+    $items = scandir($from);
+    if (!is_array($items)) {
+        return;
+    }
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..' || $item === '.htaccess' || $item === '.gitkeep') {
+            continue;
+        }
+        $source = $from . '/' . $item;
+        $target = $to . '/' . $item;
+        if (is_dir($source)) {
+            copyTree($source, $target);
+        } elseif (is_file($source) && !is_file($target)) {
+            copy($source, $target);
+        }
+    }
+}
+
+function migrateLegacyData() {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $storage = storageDir();
+    if (!is_dir($storage)) {
+        mkdir($storage, 0755, true);
+    }
+    if (is_file($storage . '/projects.json')) {
+        return;
+    }
+    $legacy = legacyDataDir();
+    if (is_file($legacy . '/projects.json') || is_file($legacy . '/users.json') || is_file($legacy . '/equipment.json')) {
+        copyTree($legacy, $storage);
+    }
+}
+
 function dataDir() {
-    $dir = dirname(__DIR__) . '/data';
+    migrateLegacyData();
+    $dir = storageDir();
     if (!is_dir($dir)) {
         mkdir($dir, 0755, true);
     }

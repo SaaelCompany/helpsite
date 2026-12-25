@@ -7,3 +7,7 @@ data/projects.json
 data/projects/
 data/uploads/
 data/*.tmp
+storage/*
+!storage/.htaccess
+!storage/README.txt
+!storage/index.php
