@@ -6,6 +6,74 @@ function cardPath() {
     return dataDir() . '/card.json';
 }
 
+function cardLogoFile() {
+    foreach (['png', 'jpg', 'jpeg', 'webp', 'ico'] as $ext) {
+        $path = dataDir() . '/card-logo.' . $ext;
+        if (is_file($path)) {
+            return $path;
+        }
+    }
+    return '';
+}
+
+function cardLogoUrl($fromAdmin = false) {
+    if (cardLogoFile() === '') {
+        return '';
+    }
+    return ($fromAdmin ? '../' : '') . 'logo.php';
+}
+
+function cardLogoMime($path) {
+    $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+    $map = [
+        'png' => 'image/png',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'webp' => 'image/webp',
+        'ico' => 'image/x-icon',
+    ];
+    return $map[$ext] ?? 'application/octet-stream';
+}
+
+function saveCardLogo($file) {
+    if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+        return 'Выберите файл логотипа.';
+    }
+    if (!empty($file['size']) && (int)$file['size'] > 2 * 1024 * 1024) {
+        return 'Логотип должен быть не больше 2 МБ.';
+    }
+    $info = @getimagesize($file['tmp_name']);
+    $mime = is_array($info) ? (string)($info['mime'] ?? '') : '';
+    $extMap = [
+        'image/png' => 'png',
+        'image/jpeg' => 'jpg',
+        'image/webp' => 'webp',
+        'image/x-icon' => 'ico',
+        'image/vnd.microsoft.icon' => 'ico',
+    ];
+    if (!isset($extMap[$mime])) {
+        return 'Нужен логотип PNG, JPG, WEBP или ICO.';
+    }
+    foreach (['png', 'jpg', 'jpeg', 'webp', 'ico'] as $ext) {
+        $old = dataDir() . '/card-logo.' . $ext;
+        if (is_file($old)) {
+            unlink($old);
+        }
+    }
+    $target = dataDir() . '/card-logo.' . $extMap[$mime];
+    return move_uploaded_file($file['tmp_name'], $target) ? '' : 'Не удалось сохранить логотип. Проверьте права на запись в папку data/.';
+}
+
+function clearCardLogo() {
+    foreach (['png', 'jpg', 'jpeg', 'webp', 'ico'] as $ext) {
+        $old = dataDir() . '/card-logo.' . $ext;
+        if (is_file($old)) {
+            unlink($old);
+        }
+    }
+    return '';
+}
+
 function defaultCardLayout() {
     return [
         'width' => 86,
@@ -56,7 +124,7 @@ function normalizeCardLayout($layout) {
         'background' => preg_match('/^#[0-9a-fA-F]{6}$/', (string)($layout['background'] ?? '')) ? $layout['background'] : '#ffffff',
         'elements' => [],
     ];
-    $kinds = ['text' => true, 'field' => true, 'qr' => true];
+    $kinds = ['text' => true, 'field' => true, 'qr' => true, 'logo' => true];
     $tokens = ['key' => true, 'name' => true, 'type' => true, 'status' => true, 'site' => true, 'branch' => true, 'room' => true, 'model' => true, 'vendor' => true, 'sn' => true, 'inv' => true, 'mol' => true];
     $aligns = ['left' => true, 'center' => true, 'right' => true];
     $elements = isset($layout['elements']) && is_array($layout['elements']) ? $layout['elements'] : $base['elements'];
@@ -74,6 +142,9 @@ function normalizeCardLayout($layout) {
         }
         if ($kind === 'qr') {
             $token = 'asset';
+        }
+        if ($kind === 'logo') {
+            $token = 'logo';
         }
         $align = (string)($element['align'] ?? 'left');
         if (empty($aligns[$align])) {

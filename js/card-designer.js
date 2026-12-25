@@ -71,12 +71,24 @@
                 item.style.textAlign = element.align || 'left';
                 item.style.lineHeight = '1.2';
                 if (element.kind === 'qr') {
-                    const url = (opts.ticketUrl || ('index.html?key=' + ((asset && asset.key) || SAMPLE.key)));
+                    const url = (opts.ticketUrl || ('form.html?key=' + ((asset && asset.key) || SAMPLE.key)));
                     item.innerHTML = qrSvg(url);
                     const svg = item.querySelector('svg');
                     if (svg) {
                         svg.style.width = '100%';
                         svg.style.height = '100%';
+                    }
+                } else if (element.kind === 'logo') {
+                    if (opts.logoUrl) {
+                        const image = document.createElement('img');
+                        image.src = opts.logoUrl;
+                        image.alt = '';
+                        image.style.width = '100%';
+                        image.style.height = '100%';
+                        image.style.objectFit = 'contain';
+                        item.appendChild(image);
+                    } else if (opts.placeholders) {
+                        item.textContent = 'Логотип';
                     }
                 } else {
                     item.textContent = fieldText(asset, element, !!opts.placeholders);
@@ -155,7 +167,8 @@
             editable: !preview,
             selectedId: preview ? '' : selectedId,
             placeholders: true,
-            ticketUrl: 'index.html?project=' + encodeURIComponent(root.dataset.project || '') + '&key=' + SAMPLE.key
+            ticketUrl: 'form.html?project=' + encodeURIComponent(root.dataset.project || '') + '&key=' + SAMPLE.key,
+            logoUrl: root.dataset.logo || ''
         });
         widthRange.value = layout.width;
         heightRange.value = layout.height;
@@ -182,10 +195,10 @@
             kind: kind,
             token: kind === 'qr' ? 'asset' : 'name',
             text: kind === 'text' ? 'Текст' : '',
-            x: 6,
-            y: 6,
-            w: kind === 'qr' ? 24 : 36,
-            h: kind === 'qr' ? 24 : 8,
+            x: kind === 'logo' ? 4 : 6,
+            y: kind === 'logo' ? 36 : 6,
+            w: kind === 'qr' ? 24 : (kind === 'logo' ? 22 : 36),
+            h: kind === 'qr' ? 24 : (kind === 'logo' ? 14 : 8),
             fontSize: 8,
             color: '#0f172a',
             align: 'left',
@@ -225,6 +238,7 @@
         if (!element) return;
         element.kind = propKind.value;
         if (element.kind === 'qr') element.token = 'asset';
+        if (element.kind === 'logo') element.token = 'logo';
         if (element.kind === 'field' && !element.token) element.token = 'name';
         draw();
     });
@@ -276,6 +290,45 @@
         draw();
     });
     window.addEventListener('mouseup', function () { drag = null; });
+
+    const logoForm = document.getElementById('logoForm');
+    const logoPreview = document.getElementById('logoPreview');
+    function showLogo(url) {
+        root.dataset.logo = url || '';
+        if (!logoPreview) return;
+        logoPreview.innerHTML = url ? '<img src="' + url + '?t=' + Date.now() + '" alt="">' : 'Логотип ещё не загружен.';
+        draw();
+    }
+    if (logoForm) {
+        logoForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const data = new FormData(logoForm);
+            const response = await fetch('api.php?action=logo', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrf },
+                body: data
+            });
+            const result = await response.json();
+            status.textContent = result.success ? 'Логотип сохранён.' : (result.message || 'Не удалось сохранить логотип.');
+            if (result.success) showLogo(result.logo || '');
+        });
+    }
+    const clearLogo = document.getElementById('clearLogo');
+    if (clearLogo) {
+        clearLogo.addEventListener('click', async function () {
+            const data = new FormData();
+            data.append('csrf', csrf);
+            data.append('clear', '1');
+            const response = await fetch('api.php?action=logo', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrf },
+                body: data
+            });
+            const result = await response.json();
+            status.textContent = result.success ? 'Логотип убран.' : (result.message || 'Не удалось убрать логотип.');
+            if (result.success) showLogo('');
+        });
+    }
 
     draw();
 })();

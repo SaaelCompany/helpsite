@@ -69,7 +69,7 @@ function publicSiteUrl() {
 }
 
 function ticketUrlForKey($key, $projectKey = '') {
-    $url = publicSiteUrl() . '/index.html?key=' . rawurlencode($key);
+    $url = publicSiteUrl() . '/form.html?key=' . rawurlencode($key);
     $projectKey = strtolower(trim((string)$projectKey));
     if ($projectKey !== '') {
         $url .= '&project=' . rawurlencode($projectKey);

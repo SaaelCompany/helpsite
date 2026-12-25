@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes">
+    <meta name="format-detection" content="telephone=no">
+    <title>Техническая поддержка | Будь Здоров</title>
+    <link rel="icon" href="stp.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- Подключаем reCAPTCHA API -->
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; -ms-text-size-adjust: 100%; text-size-adjust: 100%; }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: clamp(12px, 3vw, 24px);
+            background: linear-gradient(145deg, #f0f5fc 0%, #ffffff 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            right: -50%;
+            width: 100vw;
+            height: 100vw;
+            max-width: 800px;
+            max-height: 800px;
+            background: radial-gradient(circle, rgba(0, 71, 187, 0.03) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .form-container {
+            max-width: 620px;
+            width: 100%;
+            background: #ffffff;
+            padding: clamp(24px, 5vw, 45px) clamp(16px, 4vw, 40px) clamp(20px, 4vw, 40px);
+            border-radius: clamp(20px, 4vw, 28px);
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15);
+            border: 1px solid rgba(0,71,187,0.06);
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .logo { display: flex; align-items: center; gap: clamp(8px, 2vw, 12px); margin-bottom: clamp(8px, 2vw, 16px); }
+        .logo-icon-img {
+            width: clamp(34px, 8vw, 44px);
+            height: clamp(34px, 8vw, 44px);
+            border-radius: clamp(10px, 2vw, 14px);
+            flex-shrink: 0;
+            object-fit: contain;
+            background: #fff;
+        }
+        .logo-text {
+            font-size: clamp(16px, 4vw, 20px);
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
+        }
+        .logo-text span {
+            background: linear-gradient(135deg, #0047BB, #0097D2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        h1 {
+            font-size: clamp(20px, 5vw, 28px);
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+        .subtitle {
+            color: #64748b;
+            font-size: clamp(13px, 3vw, 15px);
+            border-left: 4px solid #0097D2;
+            padding-left: clamp(12px, 3vw, 16px);
+            margin-bottom: clamp(20px, 5vw, 32px);
+            font-weight: 400;
+        }
+        .form-group { margin-bottom: clamp(16px, 4vw, 22px); }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: clamp(13px, 3vw, 14px);
+            color: #1e293b;
+            margin-bottom: 6px;
+        }
+        .required { color: #ef4444; margin-left: 2px; }
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            border: 2px solid #e2e8f0;
+            border-radius: clamp(12px, 2vw, 14px);
+            background: #f8fafc;
+            transition: 0.25s ease;
+        }
+        .input-wrapper:focus-within {
+            border-color: #0097D2;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(0,151,210,0.12);
+        }
+        .input-icon {
+            padding-left: clamp(12px, 3vw, 16px);
+            color: #94a3b8;
+            font-size: clamp(14px, 3vw, 16px);
+            flex-shrink: 0;
+        }
+        .input-wrapper:focus-within .input-icon { color: #0097D2; }
+        .input-wrapper input,
+        .input-wrapper select,
+        .input-wrapper textarea {
+            width: 100%;
+            padding: clamp(12px, 3vw, 14px) clamp(12px, 3vw, 16px) clamp(12px, 3vw, 14px) clamp(8px, 2vw, 12px);
+            font-size: clamp(15px, 3.5vw, 16px);
+            border: none;
+            background: transparent;
+            outline: none;
+            font-family: inherit;
+            color: #0f172a;
+            line-height: 1.5;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .input-wrapper textarea {
+            min-height: 100px;
+            resize: vertical;
+            padding: clamp(12px, 3vw, 14px) clamp(12px, 3vw, 16px) clamp(12px, 3vw, 14px) clamp(8px, 2vw, 12px);
+        }
+        .input-wrapper select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+            cursor: pointer;
+        }
+        .input-hint {
+            font-size: clamp(12px, 2.5vw, 13px);
+            color: #94a3b8;
+            margin-top: 6px;
+            padding-left: 4px;
+        }
+        .email-preview {
+            background: #f1f5f9;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: clamp(13px, 2.5vw, 14px);
+            color: #0f172a;
+            margin-top: 8px;
+            display: none;
+            border-left: 3px solid #0097D2;
+        }
+        .email-preview strong { color: #0047BB; }
+        .error-message {
+            color: #dc2626;
+            font-size: clamp(12px, 2.5vw, 13px);
+            margin-top: 6px;
+            display: none;
+            padding-left: 4px;
+        }
+        .recaptcha-wrapper {
+            margin-bottom: clamp(16px, 4vw, 22px);
+            display: flex;
+            justify-content: center;
+        }
+        .recaptcha-error {
+            color: #dc2626;
+            font-size: clamp(12px, 2.5vw, 13px);
+            margin-top: 6px;
+            text-align: center;
+            display: none;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: clamp(14px, 3.5vw, 18px);
+            background: linear-gradient(135deg, #0047BB, #0097D2);
+            color: white;
+            font-size: clamp(16px, 4vw, 18px);
+            font-weight: 700;
+            border: none;
+            border-radius: clamp(12px, 2vw, 14px);
+            cursor: pointer;
+            transition: 0.25s ease;
+            font-family: inherit;
+            box-shadow: 0 8px 20px rgba(0,71,187,0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,71,187,0.35); }
+        .btn-submit:active { transform: scale(0.98); }
+        .btn-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: none; }
+        .footnote {
+            margin-top: clamp(14px, 3vw, 20px);
+            font-size: clamp(12px, 2.5vw, 13px);
+            color: #94a3b8;
+            text-align: center;
+        }
+        .alert {
+            padding: clamp(12px, 3vw, 14px) clamp(14px, 3vw, 18px);
+            border-radius: clamp(12px, 2vw, 14px);
+            margin-bottom: clamp(16px, 4vw, 24px);
+            font-weight: 500;
+            font-size: clamp(13px, 2.5vw, 14px);
+            display: none;
+        }
+        .alert-success { background: #dcfce7; color: #166534; border-left: 5px solid #22c55e; }
+        .alert-error { background: #fee2e2; color: #991b1b; border-left: 5px solid #ef4444; }
+        .alert.show { display: block; }
+        .asset-card {
+            display: none;
+            background: #f8fafc;
+            border: 1px solid rgba(0,151,210,0.18);
+            border-left: 4px solid #0097D2;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: clamp(16px, 4vw, 22px);
+        }
+        .asset-card.show { display: block; }
+        .asset-card.missing {
+            border-color: rgba(239,68,68,0.25);
+            border-left-color: #ef4444;
+            background: #fff7f7;
+        }
+        .asset-card h2 {
+            font-size: clamp(15px, 3.4vw, 17px);
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+        .asset-key {
+            display: inline-block;
+            font-weight: 700;
+            color: #0047BB;
+            margin-bottom: 8px;
+        }
+        .asset-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 12px;
+            font-size: clamp(12px, 2.6vw, 13px);
+            color: #334155;
+        }
+        .asset-meta span { color: #64748b; }
+        .asset-note {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #64748b;
+        }
+        .qr-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: #0047BB;
+            font-size: 13px;
+            text-decoration: none;
+        }
+        @media (max-width: 480px) {
+            .asset-meta { grid-template-columns: 1fr; }
+        }
+
+        /* Медиа-запросы */
+        @media (max-width: 768px) {
+            .form-container { padding: 28px 20px 24px; border-radius: 24px; }
+            h1 { font-size: 24px; }
+            .logo-text { font-size: 18px; }
+            .logo-icon-img { width: 40px; height: 40px; }
+        }
+        @media (max-width: 480px) {
+            .form-container { padding: 20px 14px 18px; border-radius: 20px; }
+            h1 { font-size: 22px; }
+            .logo-text { font-size: 16px; }
+            .logo-icon-img { width: 36px; height: 36px; }
+            .subtitle { font-size: 14px; padding-left: 12px; margin-bottom: 20px; }
+            .input-wrapper input,
+            .input-wrapper select,
+            .input-wrapper textarea { font-size: 16px; padding: 12px 12px 12px 8px; }
+            .btn-submit { font-size: 16px; padding: 14px; }
+            .input-icon { padding-left: 10px; }
+            body::before { width: 80vw; height: 80vw; right: -60%; top: -60%; }
+        }
+        @media (max-width: 380px) {
+            .form-container { padding: 16px 10px 14px; border-radius: 16px; }
+            h1 { font-size: 20px; }
+            .logo-text { font-size: 14px; }
+            .logo-icon-img { width: 32px; height: 32px; border-radius: 10px; }
+            .subtitle { font-size: 13px; padding-left: 10px; margin-bottom: 16px; }
+            .input-wrapper input,
+            .input-wrapper select,
+            .input-wrapper textarea { font-size: 15px; padding: 10px 10px 10px 6px; }
+            .btn-submit { font-size: 15px; padding: 12px; }
+            .input-icon { padding-left: 8px; font-size: 14px; }
+        }
+        @media (min-width: 481px) and (max-width: 1024px) and (orientation: landscape) {
+            .form-container { max-width: 70%; padding: 30px 28px 25px; }
+        }
+        @media (min-width: 1025px) {
+            .form-container { padding: 45px 40px 40px; }
+            h1 { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <div class="logo">
+            <img src="stp.ico" alt="Иконка проекта" class="logo-icon-img" id="projectIcon">
+            <div class="logo-text" id="logoText">Клиника <span>«Будь Здоров»</span></div>
+        </div>
+        <h1 id="pageTitle">Техническая поддержка</h1>
+        <div class="subtitle" id="pageSubtitle">Выберите проект или отсканируйте QR на оборудовании – заявка будет создана в Jira</div>
+        <div id="projectBanner" class="asset-card" aria-live="polite"></div>
+
+        <div id="alertBox" class="alert"></div>
+        <div id="assetCard" class="asset-card" aria-live="polite"></div>
+
+        <form id="ticketForm" novalidate>
+            <div class="form-group" id="projectGroup">
+                <label for="project">Проект <span class="required">*</span></label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-briefcase"></i></span>
+                    <select id="project" name="project" required>
+                        <option value="">-- Выберите --</option>
+                    </select>
+                </div>
+                <div class="input-hint">Сначала выберите проект. У каждого проекта свой справочник, свои QR и свой адрес заявок</div>
+            </div>
+
+            <div class="form-group" id="assetKeyGroup">
+                <label for="assetKey">Ключ оборудования</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-qrcode"></i></span>
+                    <input type="text" id="assetKey" name="key" placeholder="Например: BZSO-10" autocomplete="off">
+                </div>
+                <div class="input-hint">Ключ подставляется из QR-кода. По нему заполняются филиал, кабинет и карточка оборудования</div>
+                <div id="assetError" class="error-message"><i class="fas fa-exclamation-circle"></i> Оборудование с таким ключом не найдено. Заявку всё равно можно отправить</div>
+            </div>
+
+            <div class="form-group">
+                <label for="login">Ваш логин (часть email) <span class="required">*</span></label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-user"></i></span>
+                    <input type="text" id="login" name="login" placeholder="ivan.petrov" required>
+                </div>
+                <div class="input-hint">Введите только логин, домен <strong id="mailDomainHint">@bzklinika.ru</strong> добавится автоматически</div>
+                <div id="emailPreview" class="email-preview">Будет отправлено с: <strong id="fullEmailDisplay"></strong></div>
+                <div id="loginError" class="error-message"><i class="fas fa-exclamation-circle"></i> Логин должен содержать только буквы, цифры, точки, дефис или подчёркивание</div>
+            </div>
+
+            <div class="form-group">
+                <label for="subject">Тема заявки <span class="required">*</span></label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-tag"></i></span>
+                    <input type="text" id="subject" name="subject" placeholder="Например: Не работает VPN" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="room">Номер кабинета</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-door-open"></i></span>
+                    <input type="text" id="room" name="room" placeholder="Например: 405">
+                </div>
+                <div class="input-hint">Необязательное поле, если проблема привязана к конкретному месту</div>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Телефон (для связи)</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-phone-alt"></i></span>
+                    <input type="tel" id="phone" name="phone" placeholder="+7 (999) 123-45-67">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="message">Описание проблемы <span class="required">*</span></label>
+                <div class="input-wrapper" style="align-items: flex-start;">
+                    <span class="input-icon" style="padding-top: clamp(12px, 3vw, 14px);"><i class="fas fa-pen"></i></span>
+                    <textarea id="message" name="message" placeholder="Опишите суть обращения..." required></textarea>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="branch">Филиал <span class="required">*</span></label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-location-dot"></i></span>
+                    <select id="branch" name="branch" required>
+                        <option value="">-- Выберите --</option>
+                        <option value="Москва">Москва</option>
+                        <option value="Санкт-Петербург">Санкт-Петербург</option>
+                        <option value="Уфа">Уфа</option>
+                        <option value="Усть-Лабинск">Усть-Лабинск</option>
+                        <option value="Казань">Казань</option>
+                        <option value="Нижний Новгород">Нижний Новгород</option>
+                        <option value="Краснодар">Краснодар</option>
+                        <option value="Сочи">Сочи</option>
+                        <option value="Каменск-Уральский">Каменск-Уральский</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- reCAPTCHA с вашим Site Key -->
+            <div class="recaptcha-wrapper">
+                <div class="g-recaptcha" data-sitekey="6Ld-2LAtAAAAAAueLsMsB8szSjcm4Q34u7c1k4bl"></div>
+            </div>
+            <div id="recaptchaError" class="recaptcha-error"><i class="fas fa-exclamation-circle"></i> Подтвердите, что вы не робот</div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <i class="fas fa-paper-plane"></i> Отправить заявку
+            </button>
+        </form>
+        <div class="footnote">* — поля обязательны для заполнения</div>
+        <a class="qr-link" href="index.html">Выбрать другой проект</a>
+        <a class="qr-link" href="admin/login.php">Вход для администратора</a>
+    </div>
+
+    <script>
+        (function() {
+            const form = document.getElementById('ticketForm');
+            const loginInput = document.getElementById('login');
+            const previewDiv = document.getElementById('emailPreview');
+            const fullEmailSpan = document.getElementById('fullEmailDisplay');
+            const loginError = document.getElementById('loginError');
+            const submitBtn = document.getElementById('submitBtn');
+            const alertBox = document.getElementById('alertBox');
+            const recaptchaError = document.getElementById('recaptchaError');
+            const assetKeyInput = document.getElementById('assetKey');
+            const assetCard = document.getElementById('assetCard');
+            const assetError = document.getElementById('assetError');
+            const branchSelect = document.getElementById('branch');
+            const roomInput = document.getElementById('room');
+            const subjectInput = document.getElementById('subject');
+            const projectSelect = document.getElementById('project');
+            const projectGroup = document.getElementById('projectGroup');
+            const projectBanner = document.getElementById('projectBanner');
+            const pageTitle = document.getElementById('pageTitle');
+            const pageSubtitle = document.getElementById('pageSubtitle');
+            const mailDomainHint = document.getElementById('mailDomainHint');
+            const projectIcon = document.getElementById('projectIcon');
+            const logoText = document.getElementById('logoText');
+            const assetKeyGroup = document.getElementById('assetKeyGroup');
+            const defaultBranches = Array.prototype.map.call(branchSelect.options, function(option) {
+                return option.value;
+            }).filter(Boolean);
+            let loadedAsset = null;
+            let lookupTimer = null;
+            let autoBranch = '';
+            let autoRoom = '';
+            let projects = [];
+            let mailDomain = '@bzklinika.ru';
+            let lockProject = false;
+            const defaultSubjectPlaceholder = subjectInput.placeholder;
+
+            function resetAutoFill() {
+                if (autoBranch && branchSelect.value === autoBranch) {
+                    branchSelect.value = '';
+                }
+                if (autoRoom && roomInput.value === autoRoom) {
+                    roomInput.value = '';
+                }
+                autoBranch = '';
+                autoRoom = '';
+                subjectInput.placeholder = defaultSubjectPlaceholder;
+            }
+
+            function queryKey() {
+                const params = new URLSearchParams(window.location.search);
+                return (params.get('key') || params.get('k') || params.get('asset') || '').trim();
+            }
+
+            function queryProject() {
+                const params = new URLSearchParams(window.location.search);
+                return (params.get('project') || params.get('p') || '').trim().toLowerCase();
+            }
+
+            function currentProject() {
+                return projects.find(function(item) { return item.key === projectSelect.value; }) || null;
+            }
+
+            function applyProject(project) {
+                if (!project) {
+                    pageTitle.textContent = 'Заявка';
+                    document.title = 'Заявка | Будь Здоров';
+                    pageSubtitle.textContent = 'Выберите проект. QR нужен только там, где он включён';
+                    projectIcon.src = 'stp.ico';
+                    logoText.innerHTML = 'Клиника <span>«Будь Здоров»</span>';
+                    assetKeyGroup.style.display = 'none';
+                    return;
+                }
+                projectSelect.value = project.key;
+                mailDomain = project.mailFromDomain || '@bzklinika.ru';
+                mailDomainHint.textContent = mailDomain;
+                pageTitle.textContent = project.name;
+                document.title = project.name;
+                projectIcon.src = project.icon ? project.icon : 'stp.ico';
+                logoText.textContent = project.name;
+                assetKeyGroup.style.display = project.qrEnabled ? '' : 'none';
+                if (!project.qrEnabled) {
+                    assetKeyInput.value = '';
+                    clearAsset();
+                }
+                pageSubtitle.textContent = project.qrEnabled
+                    ? (lockProject
+                        ? 'Заявка по QR уйдёт в проект «' + project.name + '»'
+                        : 'Заявка уйдёт в выбранный проект. Если на оборудовании есть QR, его можно отсканировать')
+                    : 'Заявка уйдёт в проект «' + project.name + '»';
+                if (loginInput.value.trim()) {
+                    fullEmailSpan.textContent = loginInput.value.trim() + mailDomain;
+                    previewDiv.style.display = 'block';
+                }
+            }
+
+            function fillBranches(list) {
+                const current = branchSelect.value;
+                const branches = (list && list.length) ? list : defaultBranches;
+                branchSelect.innerHTML = '<option value="">-- Выберите --</option>';
+                branches.forEach(function(branch) {
+                    const option = document.createElement('option');
+                    option.value = branch;
+                    option.textContent = branch;
+                    branchSelect.appendChild(option);
+                });
+                if (current) setBranch(current);
+            }
+
+            async function loadProjectBranches(projectKey) {
+                if (!projectKey) {
+                    fillBranches(defaultBranches);
+                    return;
+                }
+                try {
+                    const response = await fetch('asset.php?branches=1&project=' + encodeURIComponent(projectKey));
+                    const result = await response.json();
+                    fillBranches(result.branches || []);
+                } catch (error) {
+                    fillBranches(defaultBranches);
+                }
+            }
+
+            function fillProjects(list, selected) {
+                projects = list || [];
+                projectSelect.innerHTML = '<option value="">-- Выберите --</option>';
+                projects.forEach(function(project) {
+                    const option = document.createElement('option');
+                    option.value = project.key;
+                    option.textContent = project.name;
+                    projectSelect.appendChild(option);
+                });
+                const fromQr = Boolean(queryProject() || queryKey());
+                const preferred = projects.find(function(item) { return item.key === selected; })
+                    || ((projects.length === 1 && fromQr) ? projects[0] : null);
+                if (preferred) applyProject(preferred);
+                else applyProject(null);
+                projectGroup.style.display = fromQr ? 'none' : '';
+                if (fromQr) {
+                    const locked = preferred || currentProject();
+                    projectBanner.className = 'asset-card show';
+                    projectBanner.innerHTML = locked
+                        ? '<div class="asset-key">' + escapeHtml(locked.name) + '</div><div class="asset-note">Проект взят из QR-кода.</div>'
+                        : '<div class="asset-note">Проект будет определён по ключу оборудования.</div>';
+                } else {
+                    projectBanner.className = 'asset-card';
+                    projectBanner.innerHTML = '';
+                }
+                if (lockProject) projectSelect.disabled = true;
+                if (projectSelect.value) loadProjectBranches(projectSelect.value);
+            }
+
+            function escapeHtml(value) {
+                return String(value || '').replace(/[&<>"']/g, function(ch) {
+                    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]);
+                });
+            }
+
+            function setBranch(value) {
+                if (!value) return;
+                const exists = Array.prototype.some.call(branchSelect.options, function(option) {
+                    return option.value === value;
+                });
+                if (!exists) {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    branchSelect.appendChild(option);
+                }
+                branchSelect.value = value;
+            }
+
+            function renderAsset(asset) {
+                loadedAsset = asset;
+                assetError.style.display = 'none';
+                assetCard.className = 'asset-card show';
+                const rows = [
+                    ['Тип', asset.type],
+                    ['Статус', asset.status],
+                    ['Площадка', asset.site],
+                    ['Кабинет', asset.room],
+                    ['Модель', asset.model],
+                    ['Производитель', asset.vendor],
+                    ['S/N', asset.sn],
+                    ['Инв. номер', asset.inv],
+                    ['МОЛ', asset.mol]
+                ].filter(function(row) { return row[1]; });
+                assetCard.innerHTML = '<div class="asset-key">' + escapeHtml(asset.key) + '</div>'
+                    + '<h2>' + escapeHtml(asset.name || 'Оборудование') + '</h2>'
+                    + '<div class="asset-meta">' + rows.map(function(row) {
+                        return '<div><span>' + escapeHtml(row[0]) + ':</span> ' + escapeHtml(row[1]) + '</div>';
+                    }).join('') + '</div>'
+                    + '<div class="asset-note">Эти сведения уйдут в заявку вместе с вашим описанием.</div>';
+                if (asset.project) {
+                    const project = projects.find(function(item) { return item.key === asset.project; });
+                    if (project) applyProject(project);
+                }
+                if (asset.branch) {
+                    setBranch(asset.branch);
+                    autoBranch = asset.branch;
+                }
+                if (asset.room) {
+                    roomInput.value = asset.room;
+                    autoRoom = asset.room;
+                } else if (autoRoom && roomInput.value === autoRoom) {
+                    roomInput.value = '';
+                    autoRoom = '';
+                }
+                if (!subjectInput.value.trim() && asset.name) {
+                    subjectInput.placeholder = 'Например: Не работает ' + asset.name;
+                }
+            }
+
+            function renderMissing(key, message) {
+                loadedAsset = null;
+                resetAutoFill();
+                assetCard.className = 'asset-card show missing';
+                assetCard.innerHTML = '<div class="asset-key">' + escapeHtml(key) + '</div>'
+                    + '<h2>Ключ не найден в каталоге</h2>'
+                    + '<div class="asset-note">' + escapeHtml(message || 'Проверьте наклейку или заполните заявку вручную.') + '</div>';
+                assetError.style.display = 'block';
+            }
+
+            function clearAsset() {
+                loadedAsset = null;
+                resetAutoFill();
+                assetCard.className = 'asset-card';
+                assetCard.innerHTML = '';
+                assetError.style.display = 'none';
+            }
+
+            async function lookupAsset(rawKey, lockField) {
+                const key = String(rawKey || '').trim();
+                if (!key) {
+                    clearAsset();
+                    return;
+                }
+                assetKeyInput.value = key.toUpperCase();
+                if (lockField) assetKeyInput.readOnly = true;
+                try {
+                    const projectQuery = projectSelect.value ? '&project=' + encodeURIComponent(projectSelect.value) : '';
+                    const response = await fetch('asset.php?key=' + encodeURIComponent(key) + projectQuery);
+                    const result = await response.json();
+                    if (result.success && result.asset) {
+                        if (result.project) {
+                            const project = projects.find(function(item) { return item.key === result.project; });
+                            if (project) applyProject(project);
+                        }
+                        renderAsset(result.asset);
+                        if (queryProject() || queryKey()) {
+                            const locked = currentProject();
+                            if (locked) {
+                                projectBanner.className = 'asset-card show';
+                                projectBanner.innerHTML = '<div class="asset-key">' + escapeHtml(locked.name) + '</div><div class="asset-note">Проект взят из QR-кода.</div>';
+                            }
+                        }
+                    } else {
+                        renderMissing(key.toUpperCase(), result.message);
+                    }
+                } catch (error) {
+                    renderMissing(key.toUpperCase(), 'Не удалось проверить ключ. Заявку можно отправить вручную.');
+                }
+            }
+
+            assetKeyInput.addEventListener('input', function() {
+                if (assetKeyInput.readOnly) return;
+                clearTimeout(lookupTimer);
+                const value = this.value.trim();
+                lookupTimer = setTimeout(function() { lookupAsset(value, false); }, 350);
+            });
+
+            loginInput.addEventListener('input', function() {
+                const login = this.value.trim();
+                if (login.length > 0) {
+                    const full = login + mailDomain;
+                    fullEmailSpan.textContent = full;
+                    previewDiv.style.display = 'block';
+                    const valid = /^[a-zA-Z0-9._-]+$/.test(login);
+                    loginError.style.display = valid ? 'none' : 'block';
+                } else {
+                    previewDiv.style.display = 'none';
+                    loginError.style.display = 'none';
+                }
+            });
+
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const login = loginInput.value.trim();
+                if (!login || !/^[a-zA-Z0-9._-]+$/.test(login)) {
+                    loginError.style.display = 'block';
+                    loginInput.focus();
+                    return;
+                }
+                loginError.style.display = 'none';
+
+                const localHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+                const recaptchaResponse = (!localHost && window.grecaptcha) ? grecaptcha.getResponse() : 'local';
+                if (!localHost && !recaptchaResponse) {
+                    recaptchaError.style.display = 'block';
+                    return;
+                }
+                recaptchaError.style.display = 'none';
+
+                if (!projectSelect.value) {
+                    alertBox.className = 'alert alert-error show';
+                    alertBox.textContent = 'Выберите проект.';
+                    projectSelect.focus();
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Отправка...';
+
+                const formData = new FormData(form);
+                formData.append('project', projectSelect.value);
+                formData.append('action', 'send');
+                formData.append('g-recaptcha-response', recaptchaResponse);
+
+                try {
+                    const response = await fetch('send.php', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.json();
+
+                    if (result.success) {
+                        alertBox.className = 'alert alert-success show';
+                        alertBox.textContent = result.message || 'Заявка успешно отправлена!';
+                        const savedKey = assetKeyInput.value;
+                        const savedReadonly = assetKeyInput.readOnly;
+                        const savedProject = projectSelect.value;
+                        form.reset();
+                        previewDiv.style.display = 'none';
+                        if (window.grecaptcha) grecaptcha.reset();
+                        fillProjects(projects, savedProject);
+                        if (savedKey) {
+                            assetKeyInput.value = savedKey;
+                            assetKeyInput.readOnly = savedReadonly;
+                            lookupAsset(savedKey, savedReadonly);
+                        } else {
+                            clearAsset();
+                        }
+                        if (lockProject) projectSelect.disabled = true;
+                    } else {
+                        alertBox.className = 'alert alert-error show';
+                        alertBox.textContent = result.message || 'Ошибка при отправке. Попробуйте позже.';
+                        if (window.grecaptcha) grecaptcha.reset();
+                    }
+                } catch (error) {
+                    alertBox.className = 'alert alert-error show';
+                    alertBox.textContent = 'Ошибка соединения. Проверьте интернет.';
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Отправить заявку';
+                    setTimeout(() => { alertBox.className = 'alert'; }, 5000);
+                }
+            });
+
+            if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+                const recaptchaBox = document.querySelector('.recaptcha-wrapper');
+                if (recaptchaBox) recaptchaBox.style.display = 'none';
+            }
+
+            projectSelect.addEventListener('change', function() {
+                const project = currentProject();
+                applyProject(project);
+                loadProjectBranches(projectSelect.value);
+                const value = assetKeyInput.value.trim();
+                if (value) lookupAsset(value, assetKeyInput.readOnly);
+                else clearAsset();
+            });
+
+            async function bootForm() {
+                const initialProject = queryProject();
+                const initialKey = queryKey();
+                if (!initialProject && !initialKey) {
+                    window.location.replace('index.html');
+                    return;
+                }
+                lockProject = Boolean(initialProject);
+                try {
+                    const response = await fetch('asset.php?projects=1');
+                    const result = await response.json();
+                    fillProjects(result.projects || [], initialProject);
+                } catch (error) {
+                    fillProjects([{ key: 'bzso', name: 'Будь Здоров', mailFromDomain: '@bzklinika.ru' }], initialProject);
+                }
+                if (initialKey) {
+                    lookupAsset(initialKey, true);
+                }
+            }
+
+            bootForm();
+        })();
+    </script>
+</body>
+</html>

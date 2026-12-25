@@ -7,12 +7,23 @@ requireAdmin();
 
 $layout = loadCardLayout();
 $previewProject = defaultProjectKey();
+$logoUrl = cardLogoUrl(true);
 adminHeader('Печатная карточка', 'card');
 ?>
 <div class="card">
-    <p class="muted">Соберите наклейку: блоки двигаются и меняют размер на листе. Вид, тип блока и поле выбираются списками, размеры — ползунками.</p>
+    <p class="muted">Соберите наклейку: блоки двигаются и меняют размер на листе. Вид, тип блока и поле выбираются списками, размеры — ползунками. Логотип загружается отдельно и ставится на карточку блоком «Логотип».</p>
+    <form id="logoForm" class="logo-form" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+        <label for="cardLogo">Логотип для печатной карточки</label>
+        <input id="cardLogo" name="logo" type="file" accept=".png,.jpg,.jpeg,.webp,.ico,image/png,image/jpeg,image/webp,image/x-icon">
+        <div class="card-actions">
+            <button type="submit">Загрузить логотип</button>
+            <button type="button" class="btn-secondary" id="clearLogo">Убрать логотип</button>
+        </div>
+        <div id="logoPreview" class="logo-preview"><?php if ($logoUrl): ?><img src="<?= h($logoUrl) ?>" alt=""><?php else: ?>Логотип ещё не загружен.<?php endif; ?></div>
+    </form>
 </div>
-<div id="cardDesigner" class="designer" data-csrf="<?= h(csrfToken()) ?>" data-project="<?= h($previewProject) ?>" data-layout="<?= h(json_encode($layout, JSON_UNESCAPED_UNICODE)) ?>">
+<div id="cardDesigner" class="designer" data-csrf="<?= h(csrfToken()) ?>" data-project="<?= h($previewProject) ?>" data-logo="<?= h($logoUrl) ?>" data-layout="<?= h(json_encode($layout, JSON_UNESCAPED_UNICODE)) ?>">
     <div>
         <div class="card">
             <div class="grid">
@@ -39,6 +50,7 @@ adminHeader('Печатная карточка', 'card');
                         <option value="field">Поле оборудования</option>
                         <option value="text">Текст</option>
                         <option value="qr">QR-код</option>
+                        <option value="logo">Логотип</option>
                     </select>
                 </div>
                 <div class="card-actions">
@@ -59,6 +71,7 @@ adminHeader('Печатная карточка', 'card');
             <option value="field">Поле оборудования</option>
             <option value="text">Текст</option>
             <option value="qr">QR-код</option>
+            <option value="logo">Логотип</option>
         </select>
         <div id="tokenRow">
             <label for="propToken">Поле</label>

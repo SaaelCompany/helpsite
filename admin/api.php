@@ -32,6 +32,17 @@ if ($action === 'card' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
+if ($action === 'logo' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+    $error = !empty($_POST['clear']) ? clearCardLogo() : saveCardLogo($_FILES['logo'] ?? []);
+    if ($error !== '') {
+        echo json_encode(['success' => false, 'message' => $error], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    echo json_encode(['success' => true, 'logo' => cardLogoUrl(true)], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 if ($action === 'search') {
     $query = trim((string)($_GET['q'] ?? ''));
     $projectKey = requestedProjectKey($_GET);
