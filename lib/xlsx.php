@@ -129,20 +129,7 @@ function parseEquipmentWorkbook($path) {
     if (!$assets) {
         return ['ok' => false, 'error' => 'В книге не найдено оборудование с ключами.'];
     }
-    $formBranches = ['Москва', 'Санкт-Петербург', 'Уфа', 'Усть-Лабинск', 'Казань', 'Нижний Новгород', 'Краснодар', 'Сочи', 'Каменск-Уральский'];
-    $branches = [];
-    $seen = [];
-    foreach ($formBranches as $branch) {
-        $branches[] = $branch;
-        $seen[$branch] = true;
-    }
-    foreach ($assets as $asset) {
-        $branch = $asset['branch'];
-        if ($branch !== '' && empty($seen[$branch])) {
-            $branches[] = $branch;
-            $seen[$branch] = true;
-        }
-    }
+    $branches = catalogBranchList($assets);
     return [
         'ok' => true,
         'catalog' => [

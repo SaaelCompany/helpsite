@@ -113,20 +113,14 @@ function findAsset($key, $projectKey = null) {
         return null;
     }
     $asset = $catalog['assets'][$key];
+    $asset['branch'] = assetBranch($asset);
     $asset['project'] = $catalog['project'];
     return $asset;
 }
 
 function catalogBranches($projectKey = null) {
     $catalog = loadCatalog($projectKey);
-    $branches = [];
-    foreach ($catalog['branches'] as $branch) {
-        $branch = trim((string)$branch);
-        if ($branch !== '') {
-            $branches[] = $branch;
-        }
-    }
-    return $branches;
+    return catalogBranchList($catalog['assets'] ?? []);
 }
 
 function catalogSites($projectKey = null) {
@@ -156,24 +150,40 @@ function emptyCatalog($projectKey) {
 }
 
 function catalogBranchList($assets) {
-    $formBranches = ['Москва', 'Санкт-Петербург', 'Уфа', 'Усть-Лабинск', 'Казань', 'Нижний Новгород', 'Краснодар', 'Сочи', 'Каменск-Уральский'];
-    $branches = [];
+    $preferred = defaultClinicBranches();
     $seen = [];
-    foreach ($formBranches as $branch) {
-        $branches[] = $branch;
-        $seen[$branch] = true;
-    }
     foreach ($assets as $asset) {
-        $branch = trim((string)($asset['branch'] ?? ''));
-        if ($branch === '' && !empty($asset['site'])) {
-            $branch = branchFromSite($asset['site']);
-        }
-        if ($branch !== '' && empty($seen[$branch])) {
-            $branches[] = $branch;
+        $branch = assetBranch($asset);
+        if ($branch !== '') {
             $seen[$branch] = true;
         }
     }
-    return $branches;
+    $branches = [];
+    foreach ($preferred as $branch) {
+        if (!empty($seen[$branch])) {
+            $branches[] = $branch;
+            unset($seen[$branch]);
+        }
+    }
+    $extra = array_keys($seen);
+    sort($extra, SORT_STRING);
+    return array_merge($branches, $extra);
+}
+
+function defaultClinicBranches() {
+    return [
+        'Клиника на Рязанке',
+        'Клиника на Сретенке',
+        'Клиника на Сущевском Валу',
+        'Клиника на Фрунзенской',
+        'Клиника в Санкт-Петербурге',
+        'Клиника в Казани',
+        'Клиника в Уфе',
+        'Клиника в Краснодаре',
+        'Клиника в Сочи',
+        'Клиника в Усть-Лабинске',
+        'Клиника в Каменске-Уральском',
+    ];
 }
 
 function normalizeCatalogAsset($asset) {
@@ -182,10 +192,7 @@ function normalizeCatalogAsset($asset) {
         return null;
     }
     $site = trim((string)($asset['site'] ?? ''));
-    $branch = trim((string)($asset['branch'] ?? ''));
-    if ($branch === '' && $site !== '') {
-        $branch = branchFromSite($site);
-    }
+    $branch = assetBranch(['site' => $site, 'branch' => $asset['branch'] ?? '']);
     return [
         'key' => $key,
         'name' => trim((string)($asset['name'] ?? '')),
@@ -224,6 +231,34 @@ function upsertCatalogAsset($projectKey, $asset) {
     return saveCatalog($catalog, $projectKey) ? '' : 'Не удалось сохранить оборудование.';
 }
 
+function branchAliasKey($value) {
+    $value = mb_strtolower(trim((string)$value));
+    $value = str_replace('ё', 'е', $value);
+    $value = preg_replace('/\s+/', ' ', $value);
+    return $value;
+}
+
+function clinicBranchMap() {
+    return [
+        'рязанка' => 'Клиника на Рязанке',
+        'разанка' => 'Клиника на Рязанке',
+        'рязанский проспект' => 'Клиника на Рязанке',
+        'сретенка' => 'Клиника на Сретенке',
+        'сущевский вал' => 'Клиника на Сущевском Валу',
+        'фрунзенская' => 'Клиника на Фрунзенской',
+        'казань' => 'Клиника в Казани',
+        'санкт-петербург' => 'Клиника в Санкт-Петербурге',
+        'уфа' => 'Клиника в Уфе',
+        'краснодар' => 'Клиника в Краснодаре',
+        'сочи' => 'Клиника в Сочи',
+        'усть-лабинск' => 'Клиника в Усть-Лабинске',
+        'каменск-уральский' => 'Клиника в Каменске-Уральском',
+        'кдл' => 'КДЛ',
+        'центральный склад' => 'Центральный склад',
+        'управляющая компания' => 'Управляющая компания',
+    ];
+}
+
 function branchFromSite($site) {
     $parts = array_values(array_filter(array_map('trim', explode('/', (string)$site)), function ($part) {
         return $part !== '';
@@ -231,13 +266,32 @@ function branchFromSite($site) {
     if (!$parts) {
         return '';
     }
-    if ($parts[0] === 'Москва') {
-        return 'Москва';
+    $map = clinicBranchMap();
+    $candidates = $parts;
+    if (($parts[0] === 'Москва' || $parts[0] === 'Регионы') && isset($parts[1])) {
+        array_unshift($candidates, $parts[1]);
     }
-    if ($parts[0] === 'Регионы' && isset($parts[1])) {
+    foreach ($candidates as $candidate) {
+        $key = branchAliasKey($candidate);
+        if (isset($map[$key])) {
+            return $map[$key];
+        }
+    }
+    if (($parts[0] === 'Москва' || $parts[0] === 'Регионы') && isset($parts[1])) {
         return $parts[1];
     }
     return $parts[0];
+}
+
+function assetBranch($asset) {
+    $site = trim((string)($asset['site'] ?? ''));
+    if ($site !== '') {
+        $mapped = branchFromSite($site);
+        if ($mapped !== '') {
+            return $mapped;
+        }
+    }
+    return trim((string)($asset['branch'] ?? ''));
 }
 
 function assetSiteLabel($asset) {
@@ -292,8 +346,6 @@ function publicAsset($asset) {
     foreach ($fields as $field) {
         $out[$field] = isset($asset[$field]) ? (string)$asset[$field] : '';
     }
-    if ($out['branch'] === '' && $out['site'] !== '') {
-        $out['branch'] = branchFromSite($out['site']);
-    }
+    $out['branch'] = assetBranch($out);
     return $out;
 }

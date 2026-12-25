@@ -25,7 +25,7 @@ assertTrue(($defaultProject['recipient'] ?? '') !== '', 'default project has a m
 $asset = findAsset('bzso-10');
 assertTrue(is_array($asset), 'lookup BZSO-10');
 assertTrue(($asset['name'] ?? '') !== '', 'BZSO-10 has a name');
-assertTrue(($asset['branch'] ?? '') === 'Усть-Лабинск', 'BZSO-10 branch is Усть-Лабинск');
+assertTrue(($asset['branch'] ?? '') === 'Клиника в Усть-Лабинске', 'BZSO-10 branch is the Ust-Labinsk clinic');
 assertTrue(($asset['project'] ?? '') === 'bzso', 'BZSO-10 belongs to default project');
 assertTrue(!array_key_exists('mol', publicAsset($asset)) && !array_key_exists('issued', publicAsset($asset)), 'public asset hides personal catalog fields');
 assertTrue(findAsset('NO-SUCH-KEY') === null, 'unknown key is missing');
@@ -36,8 +36,12 @@ $siteAssets = searchAssets('', 0, 'bzso', 'Регионы / Усть-Лабин�
 assertTrue(count($siteAssets) === 9, 'site filter returns every asset of that site');
 assertTrue(($siteAssets[0]['site'] ?? '') === 'Регионы / Усть-Лабинск / ОЛД', 'site filter keeps the selected site');
 assertTrue(count(catalogSites('bzso')) === 85, 'catalog exposes all sites');
-assertTrue(branchFromSite('Москва / Рязанка / ОЛД') === 'Москва', 'Moscow site maps to Москва');
-assertTrue(branchFromSite('Регионы / Казань / Хирургия') === 'Казань', 'region site maps to city');
+assertTrue(branchFromSite('Москва / Рязанка / ОЛД') === 'Клиника на Рязанке', 'Ryazanka site maps to the Ryazanka clinic');
+assertTrue(branchFromSite('Москва / Разанка / ОЛД') === 'Клиника на Рязанке', 'misspelled Razanka still maps to the Ryazanka clinic');
+assertTrue(branchFromSite('Москва / Сретенка / Хирургия №1') === 'Клиника на Сретенке', 'Sretenka site maps to the Sretenka clinic');
+assertTrue(branchFromSite('Регионы / Казань / Хирургия') === 'Клиника в Казани', 'Kazan site maps to the Kazan clinic');
+assertTrue(in_array('Клиника на Рязанке', catalogBranches('bzso'), true), 'branch list includes the Ryazanka clinic');
+assertTrue(!in_array('Москва', catalogBranches('bzso'), true), 'branch list no longer collapses Moscow clinics into one city');
 
 $ticket = collectTicket([
     'login' => 'ivan.petrov',
@@ -49,7 +53,7 @@ $ticket = collectTicket([
     'key' => 'BZSO-10',
     'project' => 'bzso',
 ]);
-assertTrue($ticket['branch'] === 'Усть-Лабинск', 'empty branch is filled from asset');
+assertTrue($ticket['branch'] === 'Клиника в Усть-Лабинске', 'empty branch is filled from asset');
 assertTrue($ticket['room'] !== '', 'empty room is filled from asset');
 assertTrue($ticket['project'] === 'bzso', 'QR ticket keeps project');
 assertTrue($ticket['recipient'] === $defaultProject['recipient'], 'QR ticket uses project mailbox');
@@ -61,7 +65,7 @@ assertTrue(($parsed['fields']['Ключ'] ?? '') === 'BZSO-10', 'parser reads as
 assertTrue(($parsed['fields']['Проект'] ?? '') === $defaultProject['name'], 'parser reads project name');
 assertTrue(($parsed['fields']['Ключ проекта'] ?? '') === 'bzso', 'parser reads project key');
 assertTrue(($parsed['fields']['Email'] ?? '') === 'ivan.petrov@bzklinika.ru', 'parser reads email');
-assertTrue(($parsed['fields']['Филиал'] ?? '') === 'Усть-Лабинск', 'parser reads branch');
+assertTrue(($parsed['fields']['Филиал'] ?? '') === 'Клиника в Усть-Лабинске', 'parser reads branch');
 assertTrue(($parsed['fields']['Актив'] ?? '') === $asset['name'], 'parser reads asset name');
 assertTrue(strpos($parsed['message'], 'Экран пустой') !== false, 'parser reads user message');
 assertTrue(strpos($body, 'МОЛ:') === false && strpos($body, 'Кому выдано:') === false, 'ticket letter has no personal catalog fields');
@@ -148,7 +152,7 @@ $labTicket = collectTicket([
 ]);
 assertTrue($labTicket['project'] === 'labtest', 'second project ticket keeps project');
 assertTrue($labTicket['recipient'] === 'help-lab@example.ru', 'second project ticket uses its mailbox');
-assertTrue($labTicket['branch'] === 'Казань', 'second project fills branch from its catalog');
+assertTrue($labTicket['branch'] === 'Клиника в Казани', 'second project fills branch from its catalog');
 assertTrue($labTicket['mailFromDomain'] === '@example.ru', 'second project uses its mail domain');
 $labBody = ticketBody($labTicket, $labTicket['mailFromDomain']);
 $labParsed = parseTicketBody($labBody);
@@ -224,7 +228,7 @@ foreach (['labtest', 'klinika-s-nulya'] as $cleanupKey) {
 $parsedBook = parseEquipmentWorkbook(dirname(__DIR__) . '/equipment-RMO (4).xlsx');
 assertTrue(!empty($parsedBook['ok']), 'xlsx workbook parses');
 assertTrue(($parsedBook['catalog']['count'] ?? 0) === 3650, 'xlsx catalog has 3650 assets');
-assertTrue(($parsedBook['catalog']['assets']['BZSO-10']['branch'] ?? '') === 'Усть-Лабинск', 'xlsx BZSO-10 branch');
+assertTrue(($parsedBook['catalog']['assets']['BZSO-10']['branch'] ?? '') === 'Клиника в Усть-Лабинске', 'xlsx BZSO-10 branch');
 
 $layout = normalizeCardLayout(['width' => 10, 'elements' => [['kind' => 'field', 'token' => 'name', 'x' => 1, 'y' => 2, 'w' => 20, 'h' => 8]]]);
 assertTrue($layout['width'] >= 30, 'card width stays within limits');
