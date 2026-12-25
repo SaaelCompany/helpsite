@@ -117,8 +117,6 @@ function parseEquipmentWorkbook($path) {
                 'status' => xlsxClean($values['D'] ?? ''),
                 'site' => $site,
                 'branch' => branchFromSite($site),
-                'mol' => xlsxClean($values['F'] ?? ''),
-                'issued' => xlsxClean($values['G'] ?? ''),
                 'model' => xlsxClean($values['I'] ?? ''),
                 'vendor' => xlsxClean($values['J'] ?? ''),
                 'sn' => xlsxClean($values['K'] ?? ''),
@@ -164,6 +162,7 @@ function saveCatalog($catalog, $projectKey = null) {
         return false;
     }
     $catalog['project'] = $projectKey;
+    stripCatalogPersonalData($catalog);
     $dir = projectDir($projectKey);
     if (!is_dir($dir)) {
         mkdir($dir, 0755, true);

@@ -26,6 +26,7 @@ assertTrue(is_array($asset), 'lookup BZSO-10');
 assertTrue(($asset['name'] ?? '') !== '', 'BZSO-10 has a name');
 assertTrue(($asset['branch'] ?? '') === 'Усть-Лабинск', 'BZSO-10 branch is Усть-Лабинск');
 assertTrue(($asset['project'] ?? '') === 'bzso', 'BZSO-10 belongs to default project');
+assertTrue(!array_key_exists('mol', publicAsset($asset)) && !array_key_exists('issued', publicAsset($asset)), 'public asset hides personal catalog fields');
 assertTrue(findAsset('NO-SUCH-KEY') === null, 'unknown key is missing');
 $allAssets = searchAssets('', 0, 'bzso');
 assertTrue(count($allAssets) === 3650, 'print search can return the full catalog');
@@ -62,6 +63,7 @@ assertTrue(($parsed['fields']['Email'] ?? '') === 'ivan.petrov@bzklinika.ru', 'p
 assertTrue(($parsed['fields']['Филиал'] ?? '') === 'Усть-Лабинск', 'parser reads branch');
 assertTrue(($parsed['fields']['Актив'] ?? '') === $asset['name'], 'parser reads asset name');
 assertTrue(strpos($parsed['message'], 'Экран пустой') !== false, 'parser reads user message');
+assertTrue(strpos($body, 'МОЛ:') === false && strpos($body, 'Кому выдано:') === false, 'ticket letter has no personal catalog fields');
 assertTrue(strpos(ticketSubject($ticket), '[BZSO-10]') !== false, 'subject contains asset key');
 
 $plain = collectTicket([

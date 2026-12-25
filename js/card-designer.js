@@ -10,8 +10,7 @@
         model: 'Модель',
         vendor: 'Производитель',
         sn: 'S/N',
-        inv: 'Инвентарный номер',
-        mol: 'МОЛ'
+        inv: 'Инвентарный номер'
     };
 
     const SAMPLE = {
@@ -25,8 +24,7 @@
         model: 'Brivo XR575',
         vendor: 'GE',
         sn: 'W1SS2400014',
-        inv: '',
-        mol: ''
+        inv: ''
     };
 
     function mm(value) {

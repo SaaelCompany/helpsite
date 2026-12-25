@@ -169,8 +169,6 @@ function ticketBody($ticket, $allowedDomain) {
         appendTicketLine($lines, 'Производитель', $asset['vendor']);
         appendTicketLine($lines, 'S/N', $asset['sn']);
         appendTicketLine($lines, 'Инвентарный номер', $asset['inv']);
-        appendTicketLine($lines, 'МОЛ', $asset['mol']);
-        appendTicketLine($lines, 'Кому выдано', $asset['issued']);
     } elseif ($ticket['key'] !== '') {
         $lines[] = 'Актив: ключ не найден в каталоге';
     }
