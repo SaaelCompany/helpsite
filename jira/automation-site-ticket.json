@@ -4,7 +4,7 @@
     {
       "name": "Заявка с сайта: разобрать письмо",
       "state": "DISABLED",
-      "description": "Разбирает письмо сайта поддержки и собирает заявку JSM: тему, описание, клиента, автора, кабинет, телефон, филиал и ключ оборудования.",
+      "description": "Разбирает письмо сайта поддержки и собирает заявку JSM: тему, описание, клиента, автора и поля заявки RMO.",
       "canOtherRuleTrigger": false,
       "notifyOnError": "FIRSTERROR",
       "trigger": {
@@ -225,8 +225,8 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "111",
-                  "parentId": "110",
+                  "id": "127",
+                  "parentId": "126",
                   "conditionParentId": null,
                   "optimisedIds": [],
                   "newComponent": false
@@ -254,98 +254,22 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "112",
+                  "id": "128",
                   "parentId": null,
-                  "conditionParentId": "110",
+                  "conditionParentId": "126",
                   "optimisedIds": [],
                   "newComponent": false
                 }
               ],
-              "id": "110",
-              "parentId": "109",
+              "id": "126",
+              "parentId": "125",
               "conditionParentId": null,
               "optimisedIds": [],
               "newComponent": false
             }
           ],
           "conditions": [],
-          "id": "109",
-          "parentId": null,
-          "conditionParentId": null,
-          "optimisedIds": [],
-          "newComponent": false
-        },
-        {
-          "component": "CONDITION_BLOCK",
-          "schemaVersion": 1,
-          "type": "jira.condition.container.block",
-          "value": {},
-          "children": [
-            {
-              "component": "CONDITION_BLOCK",
-              "schemaVersion": 1,
-              "type": "jira.condition.if.block",
-              "value": {
-                "conditionMatchType": "ALL"
-              },
-              "children": [
-                {
-                  "component": "ACTION",
-                  "schemaVersion": 6,
-                  "type": "jira.issue.edit",
-                  "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"Телефон\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Телефон:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
-                    "sendNotifications": false,
-                    "useLegacyRendering": false
-                  },
-                  "children": [],
-                  "conditions": [],
-                  "id": "115",
-                  "parentId": "114",
-                  "conditionParentId": null,
-                  "optimisedIds": [],
-                  "newComponent": false
-                }
-              ],
-              "conditions": [
-                {
-                  "component": "CONDITION",
-                  "schemaVersion": 3,
-                  "type": "jira.issue.condition",
-                  "value": {
-                    "selectedField": {
-                      "type": "ID",
-                      "value": "description"
-                    },
-                    "selectedFieldType": "description",
-                    "comparison": "CONTAINS",
-                    "compareValue": {
-                      "type": "VALUE",
-                      "modifier": null,
-                      "value": "Телефон:",
-                      "multiValue": false,
-                      "source": null
-                    }
-                  },
-                  "children": [],
-                  "conditions": [],
-                  "id": "116",
-                  "parentId": null,
-                  "conditionParentId": "114",
-                  "optimisedIds": [],
-                  "newComponent": false
-                }
-              ],
-              "id": "114",
-              "parentId": "113",
-              "conditionParentId": null,
-              "optimisedIds": [],
-              "newComponent": false
-            }
-          ],
-          "conditions": [],
-          "id": "113",
+          "id": "125",
           "parentId": null,
           "conditionParentId": null,
           "optimisedIds": [],
@@ -377,8 +301,8 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "119",
-                  "parentId": "118",
+                  "id": "131",
+                  "parentId": "130",
                   "conditionParentId": null,
                   "optimisedIds": [],
                   "newComponent": false
@@ -406,22 +330,250 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "120",
+                  "id": "132",
                   "parentId": null,
-                  "conditionParentId": "118",
+                  "conditionParentId": "130",
                   "optimisedIds": [],
                   "newComponent": false
                 }
               ],
-              "id": "118",
-              "parentId": "117",
+              "id": "130",
+              "parentId": "129",
               "conditionParentId": null,
               "optimisedIds": [],
               "newComponent": false
             }
           ],
           "conditions": [],
-          "id": "117",
+          "id": "129",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION_BLOCK",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [],
+                    "advancedFields": "{\n  \"fields\": {\n    \"Наименование оборудования\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Актив:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "135",
+                  "parentId": "134",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Актив:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "136",
+                  "parentId": null,
+                  "conditionParentId": "134",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "134",
+              "parentId": "133",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "133",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION_BLOCK",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [],
+                    "advancedFields": "{\n  \"fields\": {\n    \"Тип оборудования\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Тип:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "139",
+                  "parentId": "138",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Тип:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "140",
+                  "parentId": null,
+                  "conditionParentId": "138",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "138",
+              "parentId": "137",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "137",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION_BLOCK",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [],
+                    "advancedFields": "{\n  \"fields\": {\n    \"Инвентарный номер оборудования\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Инвентарный номер:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "143",
+                  "parentId": "142",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Инвентарный номер:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "144",
+                  "parentId": null,
+                  "conditionParentId": "142",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "142",
+              "parentId": "141",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "141",
           "parentId": null,
           "conditionParentId": null,
           "optimisedIds": [],
@@ -453,8 +605,8 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "123",
-                  "parentId": "122",
+                  "id": "147",
+                  "parentId": "146",
                   "conditionParentId": null,
                   "optimisedIds": [],
                   "newComponent": false
@@ -482,22 +634,22 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "124",
+                  "id": "148",
                   "parentId": null,
-                  "conditionParentId": "122",
+                  "conditionParentId": "146",
                   "optimisedIds": [],
                   "newComponent": false
                 }
               ],
-              "id": "122",
-              "parentId": "121",
+              "id": "146",
+              "parentId": "145",
               "conditionParentId": null,
               "optimisedIds": [],
               "newComponent": false
             }
           ],
           "conditions": [],
-          "id": "121",
+          "id": "145",
           "parentId": null,
           "conditionParentId": null,
           "optimisedIds": [],

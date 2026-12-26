@@ -291,24 +291,53 @@ $walk = function ($component) use (&$walk, &$advanced, &$containers) {
 foreach (($rule['components'] ?? []) as $component) {
     $walk($component);
 }
-assertTrue(count($advanced) === 5, 'automation rule has reporter and field updates');
+assertTrue(count($advanced) === 7, 'automation rule has reporter and RMO field updates');
+$written = [];
 foreach ($advanced as $raw) {
     $parsed = json_decode($raw, true);
     assertTrue(is_array($parsed) && isset($parsed['fields']), 'additional fields are valid JSON before the rule runs');
+    foreach (array_keys($parsed['fields'] ?? []) as $fieldName) {
+        $written[] = $fieldName;
+    }
 }
-assertTrue(count($containers) === 4, 'cabinet, phone, branch and asset each have their own if block');
+assertTrue($written === [
+    'reporter',
+    'Кабинет',
+    'Филиал',
+    'Наименование оборудования',
+    'Тип оборудования',
+    'Инвентарный номер оборудования',
+    'Актив проекта',
+], 'automation rule writes the RMO ticket fields');
+assertTrue(!in_array('Телефон', $written, true), 'phone stays in the description');
+assertTrue(count($containers) === 6, 'each RMO field has its own if block');
 foreach ($containers as $container) {
     assertTrue(count($container['children'] ?? []) === 1, 'optional field block is a single if, not an else-if chain');
 }
 
-$sampleBody = "Тема: Не включается\nEmail: ivan.petrov@bzklinika.ru\nКабинет: 185\nСообщение:\nЭкран пустой";
+$sampleBody = "Тема: Не включается\nEmail: ivan.petrov@bzklinika.ru\nФилиал: Клиника в Усть-Лабинске\nКабинет: 133\nКлюч: BZSO-167\nКлюч проекта: bzso\nАктив: Холодильник фармоцевтический ХФ-140 «Позис»\nТип: Общеклиническое\nИнвентарный номер: 2462\nСообщение:\nЭкран пустой";
 $quotedBody = preg_replace('/^/m', '> ', $sampleBody);
+$expected = [
+    'Тема' => 'Не включается',
+    'Email' => 'ivan.petrov@bzklinika.ru',
+    'Филиал' => 'Клиника в Усть-Лабинске',
+    'Кабинет' => '133',
+    'Ключ' => 'BZSO-167',
+    'Актив' => 'Холодильник фармоцевтический ХФ-140 «Позис»',
+    'Тип' => 'Общеклиническое',
+    'Инвентарный номер' => '2462',
+];
 foreach ([$sampleBody, $quotedBody] as $body) {
     $head = strstr($body, 'Сообщение:', true);
-    preg_match('/(?m)^[> \t]*Тема:[ \t]*([^\r\n]+)/', $head, $theme);
     preg_match('/(?m)^[> \t]*Email:[ \t]*([^\s\r\n]+)/', $head, $email);
-    assertTrue(($theme[1] ?? '') === 'Не включается', 'rule regex reads the ticket subject');
     assertTrue(($email[1] ?? '') === 'ivan.petrov@bzklinika.ru', 'rule regex reads the ticket email');
+    foreach ($expected as $label => $value) {
+        if ($label === 'Email') {
+            continue;
+        }
+        preg_match('/(?m)^[> \t]*' . preg_quote($label, '/') . ':[ \t]*([^\r\n]+)/', $head, $found);
+        assertTrue(($found[1] ?? '') === $value, 'rule regex reads ' . $label);
+    }
 }
 
 if ($failed) {
