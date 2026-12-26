@@ -1,0 +1,977 @@
+{
+  "cloud": false,
+  "rules": [
+    {
+      "name": "Заявка с сайта: разобрать письмо",
+      "state": "DISABLED",
+      "description": "Разбирает письмо сайта поддержки и заполняет поля заявки RMO по номерам customfield_.",
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "trigger": {
+        "component": "TRIGGER",
+        "schemaVersion": 1,
+        "type": "jira.issue.event.trigger:created",
+        "value": {
+          "eventKey": "jira:issue_created",
+          "issueEvent": "issue_created",
+          "synchronous": false
+        },
+        "children": [],
+        "conditions": [],
+        "id": "101",
+        "parentId": null,
+        "conditionParentId": null,
+        "optimisedIds": [],
+        "newComponent": false
+      },
+      "components": [
+        {
+          "component": "CONDITION",
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "summary"
+            },
+            "selectedFieldType": "summary",
+            "comparison": "STARTS_WITH",
+            "compareValue": {
+              "type": "VALUE",
+              "modifier": null,
+              "value": "Заявка с сайта",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": [],
+          "id": "102",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "description"
+            },
+            "selectedFieldType": "description",
+            "comparison": "CONTAINS",
+            "compareValue": {
+              "type": "VALUE",
+              "modifier": null,
+              "value": "Email:",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": [],
+          "id": "103",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "description"
+            },
+            "selectedFieldType": "description",
+            "comparison": "CONTAINS",
+            "compareValue": {
+              "type": "VALUE",
+              "modifier": null,
+              "value": "Тема:",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": [],
+          "id": "104",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "description"
+            },
+            "selectedFieldType": "description",
+            "comparison": "CONTAINS",
+            "compareValue": {
+              "type": "VALUE",
+              "modifier": null,
+              "value": "Сообщение:",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": [],
+          "id": "105",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "ACTION",
+          "schemaVersion": 6,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "fieldId": "summary",
+                "fieldType": "summary",
+                "type": "SET",
+                "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Тема:[ \\t]*([^\\r\\n]+)\").trim()}}"
+              },
+              {
+                "fieldId": "description",
+                "fieldType": "description",
+                "type": "SET",
+                "value": "{{issue.description.substringAfter(\"Сообщение:\").replaceAll(\"(?m)^> ?\", \"\").trim()}}\n\n{{issue.description.substringBefore(\"Сообщение:\").replaceAll(\"(?m)^> ?\", \"\").trim()}}"
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": [],
+          "id": "106",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "ACTION",
+          "schemaVersion": 2,
+          "type": "jira.sd.add.customer",
+          "value": {
+            "email": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Email:[ \\t]*([^\\s\\r\\n]+)\").trim()}}",
+            "displayName": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Email:[ \\t]*([^@\\s\\r\\n]+)@\").trim()}}",
+            "organization": null
+          },
+          "children": [],
+          "conditions": [],
+          "id": "107",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "ACTION",
+          "schemaVersion": 6,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "fieldId": "reporter",
+                "fieldType": "reporter",
+                "type": "SET",
+                "value": {
+                  "type": "SMART",
+                  "value": "{{customer.name}}"
+                }
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": [],
+          "id": "108",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_10308",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:select",
+                        "type": "SET",
+                        "value": {
+                          "type": "SMART",
+                          "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Филиал:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                        }
+                      }
+                    ],
+                    "advancedFields": null,
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "202",
+                  "parentId": "201",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Филиал:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "203",
+                  "parentId": null,
+                  "conditionParentId": "201",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "201",
+              "parentId": "200",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "200",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_10411",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Кабинет:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "206",
+                  "parentId": "205",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Кабинет:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "207",
+                  "parentId": null,
+                  "conditionParentId": "205",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "205",
+              "parentId": "204",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "204",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11208",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Актив:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "210",
+                  "parentId": "209",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Актив:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "211",
+                  "parentId": null,
+                  "conditionParentId": "209",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "209",
+              "parentId": "208",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "208",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11611",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:select",
+                        "type": "SET",
+                        "value": {
+                          "type": "SMART",
+                          "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Тип:[ \\t]*([^\\r\\n]+)\").trim().replace(\"Хирургия\",\"Прочее\").replace(\"Терапия\",\"Прочее\").replace(\"Операционная\",\"Прочее\").replace(\"Диагностическое\",\"Прочее\").replace(\"Педиатрия\",\"Прочее\").replace(\"Инструмент\",\"Прочее\").replace(\"Общеклиническое\",\"Прочее\").replace(\"Анестезиология\",\"Прочее\").replace(\"Стационар\",\"Прочее\").replace(\"Склад\",\"Прочее\").replace(\"Медпункт\",\"Прочее\").replace(\"ЦСО\",\"Прочее\").replace(\"Наконечники\",\"Прочее\").replace(\"ПНД\",\"Прочее\").replace(\"СМП\",\"Прочее\")}}"
+                        }
+                      }
+                    ],
+                    "advancedFields": null,
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "214",
+                  "parentId": "213",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Тип:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "215",
+                  "parentId": null,
+                  "conditionParentId": "213",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "213",
+              "parentId": "212",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "212",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11207",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Инвентарный номер:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "218",
+                  "parentId": "217",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Инвентарный номер:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "219",
+                  "parentId": null,
+                  "conditionParentId": "217",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "217",
+              "parentId": "216",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "216",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_12201",
+                        "fieldType": "com.assetstree.jira.asset-tree:asset-cf",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Ключ:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_12201\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Ключ:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "222",
+                  "parentId": "221",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Ключ:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "223",
+                  "parentId": null,
+                  "conditionParentId": "221",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "221",
+              "parentId": "220",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "220",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11602",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Производитель:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "226",
+                  "parentId": "225",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Производитель:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "227",
+                  "parentId": null,
+                  "conditionParentId": "225",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "225",
+              "parentId": "224",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "224",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11603",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Модель:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "230",
+                  "parentId": "229",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Модель:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "231",
+                  "parentId": null,
+                  "conditionParentId": "229",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "229",
+              "parentId": "228",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "228",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11604",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*S/N:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "234",
+                  "parentId": "233",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "S/N:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": [],
+                  "id": "235",
+                  "parentId": null,
+                  "conditionParentId": "233",
+                  "optimisedIds": [],
+                  "newComponent": false
+                }
+              ],
+              "id": "233",
+              "parentId": "232",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
+            }
+          ],
+          "conditions": [],
+          "id": "232",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        }
+      ],
+      "projects": [],
+      "labels": [],
+      "tags": [],
+      "id": 1,
+      "clientKey": "com.codebarrel.tenant.global",
+      "authorAccountId": "admin",
+      "actorAccountId": "admin",
+      "created": 1735200000000,
+      "updated": 1735200000000
+    }
+  ]
+}

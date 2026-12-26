@@ -267,6 +267,105 @@ flushTicketMailQueue();
 assertTrue(!is_file($outboxDir . '/' . $failedId . '.json'), 'unsent ticket is retried later');
 ticketMailSender(null);
 
+$ruleFile = dirname(__DIR__) . '/jira/automation-site-ticket.json';
+$ruleDoc = json_decode((string)file_get_contents($ruleFile), true);
+assertTrue(is_array($ruleDoc) && ($ruleDoc['cloud'] ?? true) === false, 'automation rule file is a server export');
+$rule = $ruleDoc['rules'][0] ?? [];
+assertTrue(($rule['name'] ?? '') === 'Заявка с сайта: разобрать письмо', 'automation rule keeps its name');
+assertTrue(($rule['projects'] ?? null) === [], 'automation rule stays global');
+assertTrue(!empty($rule['created']) && !empty($rule['updated']), 'automation rule has the dates import requires');
+$operations = [];
+$advanced = [];
+$containers = [];
+$walk = function ($component) use (&$walk, &$operations, &$advanced, &$containers) {
+    if (($component['type'] ?? '') === 'jira.condition.container.block') {
+        $containers[] = $component;
+    }
+    $value = $component['value'] ?? null;
+    if (is_array($value)) {
+        foreach ($value['operations'] ?? [] as $operation) {
+            $operations[] = $operation;
+        }
+        if (!empty($value['advancedFields'])) {
+            $advanced[] = $value['advancedFields'];
+        }
+    }
+    foreach (array_merge($component['children'] ?? [], $component['conditions'] ?? []) as $child) {
+        $walk($child);
+    }
+};
+foreach (($rule['components'] ?? []) as $component) {
+    $walk($component);
+}
+$written = [];
+$selects = [];
+foreach ($operations as $operation) {
+    $fieldId = $operation['fieldId'] ?? '';
+    if ($fieldId === 'summary' || $fieldId === 'description') {
+        continue;
+    }
+    $written[] = $fieldId;
+    assertTrue(($operation['type'] ?? '') === 'SET', 'field ' . $fieldId . ' is a visible set operation');
+    assertTrue($fieldId === 'reporter' || strpos($fieldId, 'customfield_') === 0, 'visible fields use a system key or customfield id');
+    if ($fieldId === 'customfield_10308' || $fieldId === 'customfield_11611' || $fieldId === 'reporter') {
+        assertTrue(($operation['value']['type'] ?? '') === 'SMART' && ($operation['value']['value'] ?? '') !== '', 'field ' . $fieldId . ' shows its smart value');
+        $selects[$fieldId] = $operation['value']['value'];
+    } else {
+        assertTrue(is_string($operation['value'] ?? null) && $operation['value'] !== '', 'field ' . $fieldId . ' shows its text value');
+    }
+}
+assertTrue($written === [
+    'reporter',
+    'customfield_10308',
+    'customfield_10411',
+    'customfield_11208',
+    'customfield_11611',
+    'customfield_11207',
+    'customfield_12201',
+    'customfield_11602',
+    'customfield_11603',
+    'customfield_11604',
+], 'automation rule writes the RMO field ids from the edit form');
+assertTrue(strpos($selects['customfield_11611'] ?? '', '.replace("Общеклиническое","Прочее")') !== false, 'catalog types outside the RMO list become Прочее');
+assertTrue(count($advanced) === 1, 'only the AssetHub field keeps additional JSON');
+$assetAdvanced = json_decode($advanced[0] ?? '', true);
+assertTrue(($assetAdvanced['fields']['customfield_12201'] ?? '') !== '', 'asset key is still written if Automation skips the AssetHub field type');
+assertTrue(count($containers) === 9, 'each RMO field has its own if block');
+foreach ($containers as $container) {
+    assertTrue(($container['component'] ?? '') === 'CONDITION', 'if/else container is registered as CONDITION');
+    assertTrue(count($container['children'] ?? []) === 1, 'optional field block is a single if, not an else-if chain');
+    $ifBlock = $container['children'][0] ?? [];
+    assertTrue(($ifBlock['component'] ?? '') === 'CONDITION_BLOCK' && ($ifBlock['type'] ?? '') === 'jira.condition.if.block', 'field condition stays an if block');
+}
+
+$sampleBody = "Тема: Не включается\nEmail: ivan.petrov@bzklinika.ru\nФилиал: Клиника в Усть-Лабинске\nКабинет: 133\nКлюч: BZSO-167\nКлюч проекта: bzso\nАктив: Холодильник фармоцевтический ХФ-140 «Позис»\nТип: Общеклиническое\nПроизводитель: Позис\nМодель: ХФ-140\nS/N: 215CV10086184\nИнвентарный номер: 2462\nСообщение:\nЭкран пустой";
+$quotedBody = preg_replace('/^/m', '> ', $sampleBody);
+$expected = [
+    'Тема' => 'Не включается',
+    'Email' => 'ivan.petrov@bzklinika.ru',
+    'Филиал' => 'Клиника в Усть-Лабинске',
+    'Кабинет' => '133',
+    'Ключ' => 'BZSO-167',
+    'Актив' => 'Холодильник фармоцевтический ХФ-140 «Позис»',
+    'Тип' => 'Общеклиническое',
+    'Производитель' => 'Позис',
+    'Модель' => 'ХФ-140',
+    'S/N' => '215CV10086184',
+    'Инвентарный номер' => '2462',
+];
+foreach ([$sampleBody, $quotedBody] as $body) {
+    $head = strstr($body, 'Сообщение:', true);
+    preg_match('/(?m)^[> \t]*Email:[ \t]*([^\s\r\n]+)/', $head, $email);
+    assertTrue(($email[1] ?? '') === 'ivan.petrov@bzklinika.ru', 'rule regex reads the ticket email');
+    foreach ($expected as $label => $value) {
+        if ($label === 'Email') {
+            continue;
+        }
+        preg_match('/(?m)^[> \t]*' . preg_quote($label, '/') . ':[ \t]*([^\r\n]+)/', $head, $found);
+        assertTrue(($found[1] ?? '') === $value, 'rule regex reads ' . $label);
+    }
+}
+
 if ($failed) {
     fwrite(STDERR, "$failed test(s) failed\n");
     exit(1);
