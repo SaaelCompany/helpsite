@@ -1,0 +1,365 @@
+{
+  "cloud": false,
+  "rules": [
+    {
+      "name": "Заявка с сайта: разобрать письмо",
+      "state": "DISABLED",
+      "description": "Разбирает письмо сайта поддержки и собирает заявку JSM: тему, описание, клиента, автора, кабинет, телефон, филиал и ключ оборудования.",
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "trigger": {
+        "component": "TRIGGER",
+        "schemaVersion": 1,
+        "type": "jira.issue.event.trigger:created",
+        "value": {
+          "eventKey": "jira:issue_created",
+          "issueEvent": "issue_created",
+          "synchronous": false
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "component": "CONDITION",
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "summary"
+            },
+            "selectedFieldType": "summary",
+            "comparison": "STARTS_WITH",
+            "compareValue": {
+              "type": "VALUE",
+              "modifier": null,
+              "value": "Заявка с сайта",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "description"
+            },
+            "selectedFieldType": "description",
+            "comparison": "CONTAINS",
+            "compareValue": {
+              "type": "VALUE",
+              "modifier": null,
+              "value": "Email:",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "description"
+            },
+            "selectedFieldType": "description",
+            "comparison": "CONTAINS",
+            "compareValue": {
+              "type": "VALUE",
+              "modifier": null,
+              "value": "Тема:",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "component": "CONDITION",
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "description"
+            },
+            "selectedFieldType": "description",
+            "comparison": "CONTAINS",
+            "compareValue": {
+              "type": "VALUE",
+              "modifier": null,
+              "value": "Сообщение:",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "component": "ACTION",
+          "schemaVersion": 6,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "fieldId": "summary",
+                "fieldType": "summary",
+                "type": "SET",
+                "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Тема:[ \\t]*([^\\r\\n]+)\").trim()}}"
+              },
+              {
+                "fieldId": "description",
+                "fieldType": "description",
+                "type": "SET",
+                "value": "{{issue.description.substringAfter(\"Сообщение:\").trim()}}\n\n{{issue.description.substringBefore(\"Сообщение:\").trim()}}"
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "component": "ACTION",
+          "schemaVersion": 2,
+          "type": "jira.sd.add.customer",
+          "value": {
+            "email": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Email:[ \\t]*([^\\s\\r\\n]+)\").trim()}}",
+            "displayName": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Email:[ \\t]*([^@\\s\\r\\n]+)@\").trim()}}",
+            "organization": null
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "component": "ACTION",
+          "schemaVersion": 6,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [],
+            "advancedFields": "{\n  \"fields\": {\n    \"reporter\": {\n      \"name\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Email:[ \\t]*([^@\\s\\r\\n]+)@\").trim().asJsonString}}\n    }\n  }\n}",
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "component": "CONDITION_BLOCK",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [],
+                    "advancedFields": "{\n  \"fields\": {\n    \"Кабинет\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Кабинет:[ \\t]*([^\\r\\n]+)\").trim().asJsonString}}\n  }\n}",
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": []
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Кабинет:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": []
+                }
+              ]
+            },
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [],
+                    "advancedFields": "{\n  \"fields\": {\n    \"Телефон\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Телефон:[ \\t]*([^\\r\\n]+)\").trim().asJsonString}}\n  }\n}",
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": []
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Телефон:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": []
+                }
+              ]
+            },
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [],
+                    "advancedFields": "{\n  \"fields\": {\n    \"Филиал\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Филиал:[ \\t]*([^\\r\\n]+)\").trim().asJsonString}}\n  }\n}",
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": []
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Филиал:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": []
+                }
+              ]
+            },
+            {
+              "component": "CONDITION_BLOCK",
+              "schemaVersion": 1,
+              "type": "jira.condition.if.block",
+              "value": {
+                "conditionMatchType": "ALL"
+              },
+              "children": [
+                {
+                  "component": "ACTION",
+                  "schemaVersion": 6,
+                  "type": "jira.issue.edit",
+                  "value": {
+                    "operations": [],
+                    "advancedFields": "{\n  \"fields\": {\n    \"Актив проекта\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Ключ:[ \\t]*([^\\r\\n]+)\").trim().asJsonString}}\n  }\n}",
+                    "sendNotifications": false,
+                    "useLegacyRendering": false
+                  },
+                  "children": [],
+                  "conditions": []
+                }
+              ],
+              "conditions": [
+                {
+                  "component": "CONDITION",
+                  "schemaVersion": 3,
+                  "type": "jira.issue.condition",
+                  "value": {
+                    "selectedField": {
+                      "type": "ID",
+                      "value": "description"
+                    },
+                    "selectedFieldType": "description",
+                    "comparison": "CONTAINS",
+                    "compareValue": {
+                      "type": "VALUE",
+                      "modifier": null,
+                      "value": "Ключ:",
+                      "multiValue": false,
+                      "source": null
+                    }
+                  },
+                  "children": [],
+                  "conditions": []
+                }
+              ]
+            }
+          ],
+          "conditions": []
+        }
+      ],
+      "projects": [],
+      "labels": [],
+      "tags": []
+    }
+  ]
+}
