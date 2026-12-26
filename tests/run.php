@@ -291,29 +291,18 @@ $walk = function ($component) use (&$walk, &$advanced, &$containers) {
 foreach (($rule['components'] ?? []) as $component) {
     $walk($component);
 }
-assertTrue(count($advanced) === 7, 'automation rule has reporter and RMO field updates');
+assertTrue(count($advanced) === 1, 'automation rule sets the reporter and no named custom fields');
 $written = [];
 foreach ($advanced as $raw) {
     $parsed = json_decode($raw, true);
     assertTrue(is_array($parsed) && isset($parsed['fields']), 'additional fields are valid JSON before the rule runs');
     foreach (array_keys($parsed['fields'] ?? []) as $fieldName) {
         $written[] = $fieldName;
+        assertTrue($fieldName === 'reporter' || strpos($fieldName, 'customfield_') === 0, 'additional fields use a system key or customfield id');
     }
 }
-assertTrue($written === [
-    'reporter',
-    'Кабинет',
-    'Филиал',
-    'Наименование оборудования',
-    'Тип оборудования',
-    'Инвентарный номер оборудования',
-    'Актив проекта',
-], 'automation rule writes the RMO ticket fields');
-assertTrue(!in_array('Телефон', $written, true), 'phone stays in the description');
-assertTrue(count($containers) === 6, 'each RMO field has its own if block');
-foreach ($containers as $container) {
-    assertTrue(count($container['children'] ?? []) === 1, 'optional field block is a single if, not an else-if chain');
-}
+assertTrue($written === ['reporter'], 'automation rule assigns the customer as reporter');
+assertTrue($containers === [], 'named RMO fields are not written until their customfield ids are known');
 
 $sampleBody = "Тема: Не включается\nEmail: ivan.petrov@bzklinika.ru\nФилиал: Клиника в Усть-Лабинске\nКабинет: 133\nКлюч: BZSO-167\nКлюч проекта: bzso\nАктив: Холодильник фармоцевтический ХФ-140 «Позис»\nТип: Общеклиническое\nИнвентарный номер: 2462\nСообщение:\nЭкран пустой";
 $quotedBody = preg_replace('/^/m', '> ', $sampleBody);
