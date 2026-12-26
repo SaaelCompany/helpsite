@@ -274,15 +274,21 @@ $rule = $ruleDoc['rules'][0] ?? [];
 assertTrue(($rule['name'] ?? '') === 'Заявка с сайта: разобрать письмо', 'automation rule keeps its name');
 assertTrue(($rule['projects'] ?? null) === [], 'automation rule stays global');
 assertTrue(!empty($rule['created']) && !empty($rule['updated']), 'automation rule has the dates import requires');
+$operations = [];
 $advanced = [];
 $containers = [];
-$walk = function ($component) use (&$walk, &$advanced, &$containers) {
+$walk = function ($component) use (&$walk, &$operations, &$advanced, &$containers) {
     if (($component['type'] ?? '') === 'jira.condition.container.block') {
         $containers[] = $component;
     }
     $value = $component['value'] ?? null;
-    if (is_array($value) && !empty($value['advancedFields'])) {
-        $advanced[] = $value['advancedFields'];
+    if (is_array($value)) {
+        foreach ($value['operations'] ?? [] as $operation) {
+            $operations[] = $operation;
+        }
+        if (!empty($value['advancedFields'])) {
+            $advanced[] = $value['advancedFields'];
+        }
     }
     foreach (array_merge($component['children'] ?? [], $component['conditions'] ?? []) as $child) {
         $walk($child);
@@ -291,18 +297,21 @@ $walk = function ($component) use (&$walk, &$advanced, &$containers) {
 foreach (($rule['components'] ?? []) as $component) {
     $walk($component);
 }
-assertTrue(count($advanced) === 10, 'automation rule sets the reporter and the RMO custom fields');
 $written = [];
 $selects = [];
-foreach ($advanced as $raw) {
-    $parsed = json_decode($raw, true);
-    assertTrue(is_array($parsed) && isset($parsed['fields']), 'additional fields are valid JSON before the rule runs');
-    foreach ($parsed['fields'] ?? [] as $fieldName => $fieldValue) {
-        $written[] = $fieldName;
-        assertTrue($fieldName === 'reporter' || strpos($fieldName, 'customfield_') === 0, 'additional fields use a system key or customfield id');
-        if (is_array($fieldValue)) {
-            $selects[$fieldName] = $fieldValue;
-        }
+foreach ($operations as $operation) {
+    $fieldId = $operation['fieldId'] ?? '';
+    if ($fieldId === 'summary' || $fieldId === 'description') {
+        continue;
+    }
+    $written[] = $fieldId;
+    assertTrue(($operation['type'] ?? '') === 'SET', 'field ' . $fieldId . ' is a visible set operation');
+    assertTrue($fieldId === 'reporter' || strpos($fieldId, 'customfield_') === 0, 'visible fields use a system key or customfield id');
+    if ($fieldId === 'customfield_10308' || $fieldId === 'customfield_11611' || $fieldId === 'reporter') {
+        assertTrue(($operation['value']['type'] ?? '') === 'SMART' && ($operation['value']['value'] ?? '') !== '', 'field ' . $fieldId . ' shows its smart value');
+        $selects[$fieldId] = $operation['value']['value'];
+    } else {
+        assertTrue(is_string($operation['value'] ?? null) && $operation['value'] !== '', 'field ' . $fieldId . ' shows its text value');
     }
 }
 assertTrue($written === [
@@ -317,8 +326,10 @@ assertTrue($written === [
     'customfield_11603',
     'customfield_11604',
 ], 'automation rule writes the RMO field ids from the edit form');
-assertTrue(isset($selects['customfield_10308']['value'], $selects['customfield_11611']['value']), 'branch and equipment type are written as select values');
-assertTrue(strpos($selects['customfield_11611']['value'], '.replace("Общеклиническое","Прочее")') !== false, 'catalog types outside the RMO list become Прочее');
+assertTrue(strpos($selects['customfield_11611'] ?? '', '.replace("Общеклиническое","Прочее")') !== false, 'catalog types outside the RMO list become Прочее');
+assertTrue(count($advanced) === 1, 'only the AssetHub field keeps additional JSON');
+$assetAdvanced = json_decode($advanced[0] ?? '', true);
+assertTrue(($assetAdvanced['fields']['customfield_12201'] ?? '') !== '', 'asset key is still written if Automation skips the AssetHub field type');
 assertTrue(count($containers) === 9, 'each RMO field has its own if block');
 foreach ($containers as $container) {
     assertTrue(($container['component'] ?? '') === 'CONDITION', 'if/else container is registered as CONDITION');

@@ -186,8 +186,18 @@
           "schemaVersion": 6,
           "type": "jira.issue.edit",
           "value": {
-            "operations": [],
-            "advancedFields": "{\n  \"fields\": {\n    \"reporter\": {\n      \"name\": \"{{customer.name}}\"\n    }\n  }\n}",
+            "operations": [
+              {
+                "fieldId": "reporter",
+                "fieldType": "reporter",
+                "type": "SET",
+                "value": {
+                  "type": "SMART",
+                  "value": "{{customer.name}}"
+                }
+              }
+            ],
+            "advancedFields": null,
             "sendNotifications": false,
             "useLegacyRendering": false
           },
@@ -218,8 +228,18 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_10308\": {\n      \"value\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Филиал:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n    }\n  }\n}",
+                    "operations": [
+                      {
+                        "fieldId": "customfield_10308",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:select",
+                        "type": "SET",
+                        "value": {
+                          "type": "SMART",
+                          "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Филиал:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                        }
+                      }
+                    ],
+                    "advancedFields": null,
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
@@ -294,8 +314,15 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_10411\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Кабинет:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "operations": [
+                      {
+                        "fieldId": "customfield_10411",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Кабинет:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
@@ -370,8 +397,15 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_11208\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Актив:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11208",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Актив:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
@@ -446,8 +480,18 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_11611\": {\n      \"value\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Тип:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim().replace(\\\"Хирургия\\\",\\\"Прочее\\\").replace(\\\"Терапия\\\",\\\"Прочее\\\").replace(\\\"Операционная\\\",\\\"Прочее\\\").replace(\\\"Диагностическое\\\",\\\"Прочее\\\").replace(\\\"Педиатрия\\\",\\\"Прочее\\\").replace(\\\"Инструмент\\\",\\\"Прочее\\\").replace(\\\"Общеклиническое\\\",\\\"Прочее\\\").replace(\\\"Анестезиология\\\",\\\"Прочее\\\").replace(\\\"Стационар\\\",\\\"Прочее\\\").replace(\\\"Склад\\\",\\\"Прочее\\\").replace(\\\"Медпункт\\\",\\\"Прочее\\\").replace(\\\"ЦСО\\\",\\\"Прочее\\\").replace(\\\"Наконечники\\\",\\\"Прочее\\\").replace(\\\"ПНД\\\",\\\"Прочее\\\").replace(\\\"СМП\\\",\\\"Прочее\\\")}}\"\n    }\n  }\n}",
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11611",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:select",
+                        "type": "SET",
+                        "value": {
+                          "type": "SMART",
+                          "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Тип:[ \\t]*([^\\r\\n]+)\").trim().replace(\"Хирургия\",\"Прочее\").replace(\"Терапия\",\"Прочее\").replace(\"Операционная\",\"Прочее\").replace(\"Диагностическое\",\"Прочее\").replace(\"Педиатрия\",\"Прочее\").replace(\"Инструмент\",\"Прочее\").replace(\"Общеклиническое\",\"Прочее\").replace(\"Анестезиология\",\"Прочее\").replace(\"Стационар\",\"Прочее\").replace(\"Склад\",\"Прочее\").replace(\"Медпункт\",\"Прочее\").replace(\"ЦСО\",\"Прочее\").replace(\"Наконечники\",\"Прочее\").replace(\"ПНД\",\"Прочее\").replace(\"СМП\",\"Прочее\")}}"
+                        }
+                      }
+                    ],
+                    "advancedFields": null,
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
@@ -522,8 +566,15 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_11207\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Инвентарный номер:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11207",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Инвентарный номер:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
@@ -598,7 +649,14 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
+                    "operations": [
+                      {
+                        "fieldId": "customfield_12201",
+                        "fieldType": "com.assetstree.jira.asset-tree:asset-cf",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Ключ:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
                     "advancedFields": "{\n  \"fields\": {\n    \"customfield_12201\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Ключ:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
                     "sendNotifications": false,
                     "useLegacyRendering": false
@@ -674,8 +732,15 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_11602\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Производитель:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11602",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Производитель:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
@@ -750,8 +815,15 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_11603\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Модель:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11603",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Модель:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
@@ -826,8 +898,15 @@
                   "schemaVersion": 6,
                   "type": "jira.issue.edit",
                   "value": {
-                    "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"customfield_11604\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*S/N:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
+                    "operations": [
+                      {
+                        "fieldId": "customfield_11604",
+                        "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:textfield",
+                        "type": "SET",
+                        "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*S/N:[ \\t]*([^\\r\\n]+)\").trim()}}"
+                      }
+                    ],
+                    "advancedFields": null,
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
