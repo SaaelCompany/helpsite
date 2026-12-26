@@ -17,7 +17,12 @@
           "synchronous": false
         },
         "children": [],
-        "conditions": []
+        "conditions": [],
+        "id": "101",
+        "parentId": null,
+        "conditionParentId": null,
+        "optimisedIds": [],
+        "newComponent": false
       },
       "components": [
         {
@@ -40,7 +45,12 @@
             }
           },
           "children": [],
-          "conditions": []
+          "conditions": [],
+          "id": "102",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
         },
         {
           "component": "CONDITION",
@@ -62,7 +72,12 @@
             }
           },
           "children": [],
-          "conditions": []
+          "conditions": [],
+          "id": "103",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
         },
         {
           "component": "CONDITION",
@@ -84,7 +99,12 @@
             }
           },
           "children": [],
-          "conditions": []
+          "conditions": [],
+          "id": "104",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
         },
         {
           "component": "CONDITION",
@@ -106,7 +126,12 @@
             }
           },
           "children": [],
-          "conditions": []
+          "conditions": [],
+          "id": "105",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
         },
         {
           "component": "ACTION",
@@ -132,7 +157,12 @@
             "useLegacyRendering": false
           },
           "children": [],
-          "conditions": []
+          "conditions": [],
+          "id": "106",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
         },
         {
           "component": "ACTION",
@@ -144,7 +174,12 @@
             "organization": null
           },
           "children": [],
-          "conditions": []
+          "conditions": [],
+          "id": "107",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
         },
         {
           "component": "ACTION",
@@ -157,7 +192,12 @@
             "useLegacyRendering": false
           },
           "children": [],
-          "conditions": []
+          "conditions": [],
+          "id": "108",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
         },
         {
           "component": "CONDITION_BLOCK",
@@ -184,7 +224,12 @@
                     "useLegacyRendering": false
                   },
                   "children": [],
-                  "conditions": []
+                  "conditions": [],
+                  "id": "111",
+                  "parentId": "110",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
                 }
               ],
               "conditions": [
@@ -208,9 +253,19 @@
                     }
                   },
                   "children": [],
-                  "conditions": []
+                  "conditions": [],
+                  "id": "112",
+                  "parentId": null,
+                  "conditionParentId": "110",
+                  "optimisedIds": [],
+                  "newComponent": false
                 }
-              ]
+              ],
+              "id": "110",
+              "parentId": "109",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
             },
             {
               "component": "CONDITION_BLOCK",
@@ -231,7 +286,12 @@
                     "useLegacyRendering": false
                   },
                   "children": [],
-                  "conditions": []
+                  "conditions": [],
+                  "id": "114",
+                  "parentId": "113",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
                 }
               ],
               "conditions": [
@@ -255,9 +315,19 @@
                     }
                   },
                   "children": [],
-                  "conditions": []
+                  "conditions": [],
+                  "id": "115",
+                  "parentId": null,
+                  "conditionParentId": "113",
+                  "optimisedIds": [],
+                  "newComponent": false
                 }
-              ]
+              ],
+              "id": "113",
+              "parentId": "109",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
             },
             {
               "component": "CONDITION_BLOCK",
@@ -278,7 +348,12 @@
                     "useLegacyRendering": false
                   },
                   "children": [],
-                  "conditions": []
+                  "conditions": [],
+                  "id": "117",
+                  "parentId": "116",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
                 }
               ],
               "conditions": [
@@ -302,9 +377,19 @@
                     }
                   },
                   "children": [],
-                  "conditions": []
+                  "conditions": [],
+                  "id": "118",
+                  "parentId": null,
+                  "conditionParentId": "116",
+                  "optimisedIds": [],
+                  "newComponent": false
                 }
-              ]
+              ],
+              "id": "116",
+              "parentId": "109",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
             },
             {
               "component": "CONDITION_BLOCK",
@@ -325,7 +410,12 @@
                     "useLegacyRendering": false
                   },
                   "children": [],
-                  "conditions": []
+                  "conditions": [],
+                  "id": "120",
+                  "parentId": "119",
+                  "conditionParentId": null,
+                  "optimisedIds": [],
+                  "newComponent": false
                 }
               ],
               "conditions": [
@@ -349,17 +439,38 @@
                     }
                   },
                   "children": [],
-                  "conditions": []
+                  "conditions": [],
+                  "id": "121",
+                  "parentId": null,
+                  "conditionParentId": "119",
+                  "optimisedIds": [],
+                  "newComponent": false
                 }
-              ]
+              ],
+              "id": "119",
+              "parentId": "109",
+              "conditionParentId": null,
+              "optimisedIds": [],
+              "newComponent": false
             }
           ],
-          "conditions": []
+          "conditions": [],
+          "id": "109",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
         }
       ],
       "projects": [],
       "labels": [],
-      "tags": []
+      "tags": [],
+      "id": 1,
+      "clientKey": "com.codebarrel.tenant.global",
+      "authorAccountId": "admin",
+      "actorAccountId": "admin",
+      "created": 1735200000000,
+      "updated": 1735200000000
     }
   ]
 }
