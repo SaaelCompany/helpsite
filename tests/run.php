@@ -251,7 +251,7 @@ ticketMailSender(function ($to, $subject, $body) use (&$delivered) {
     $delivered[] = [$to, $subject, $body];
     return true;
 });
-assertTrue(flushTicketMailQueue() === 1, 'queued ticket is sent after the form response');
+assertTrue(flushTicketMailQueue() === 1, 'queued ticket is sent by the mail flush');
 assertTrue(($delivered[0][0] ?? '') === 'help@example.ru', 'queued ticket keeps the project mailbox');
 assertTrue(!is_file($outboxDir . '/' . $queuedId . '.json'), 'sent ticket leaves the outbox');
 $failedId = enqueueTicketMail('help@example.ru', 'Повтор', 'Текст');
@@ -265,6 +265,12 @@ ticketMailSender(function () {
 });
 flushTicketMailQueue();
 assertTrue(!is_file($outboxDir . '/' . $failedId . '.json'), 'unsent ticket is retried later');
+$stuckId = enqueueTicketMail('help@example.ru', 'Застряло', 'Текст');
+$stuckFile = $outboxDir . '/' . $stuckId . '.json';
+rename($stuckFile, $stuckFile . '.sending');
+touch($stuckFile . '.sending', time() - 180);
+flushTicketMailQueue();
+assertTrue(!is_file($stuckFile) && !is_file($stuckFile . '.sending'), 'ticket left mid-send returns to the queue and is sent');
 ticketMailSender(null);
 
 if ($failed) {

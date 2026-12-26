@@ -81,9 +81,8 @@ if ($dryRun) {
 // ---------- ОТПРАВКА ----------
 $queued = enqueueTicketMail($recipient, ticketSubject($ticket), $body);
 if ($queued) {
-    finishHttpResponse(json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']));
     logMessage("Принято от $email, проект {$ticket['project']}, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
-    flushTicketMailQueue();
+    finishHttpResponse(json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']));
     exit;
 }
 
