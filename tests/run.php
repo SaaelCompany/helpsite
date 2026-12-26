@@ -321,7 +321,10 @@ assertTrue(isset($selects['customfield_10308']['value'], $selects['customfield_1
 assertTrue(strpos($selects['customfield_11611']['value'], '.replace("Общеклиническое","Прочее")') !== false, 'catalog types outside the RMO list become Прочее');
 assertTrue(count($containers) === 9, 'each RMO field has its own if block');
 foreach ($containers as $container) {
+    assertTrue(($container['component'] ?? '') === 'CONDITION', 'if/else container is registered as CONDITION');
     assertTrue(count($container['children'] ?? []) === 1, 'optional field block is a single if, not an else-if chain');
+    $ifBlock = $container['children'][0] ?? [];
+    assertTrue(($ifBlock['component'] ?? '') === 'CONDITION_BLOCK' && ($ifBlock['type'] ?? '') === 'jira.condition.if.block', 'field condition stays an if block');
 }
 
 $sampleBody = "Тема: Не включается\nEmail: ivan.petrov@bzklinika.ru\nФилиал: Клиника в Усть-Лабинске\nКабинет: 133\nКлюч: BZSO-167\nКлюч проекта: bzso\nАктив: Холодильник фармоцевтический ХФ-140 «Позис»\nТип: Общеклиническое\nПроизводитель: Позис\nМодель: ХФ-140\nS/N: 215CV10086184\nИнвентарный номер: 2462\nСообщение:\nЭкран пустой";

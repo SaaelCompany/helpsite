@@ -200,7 +200,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
@@ -276,7 +276,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
@@ -352,7 +352,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
@@ -428,7 +428,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
@@ -504,7 +504,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
@@ -580,7 +580,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
@@ -656,7 +656,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
@@ -732,7 +732,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
@@ -808,7 +808,7 @@
           "newComponent": false
         },
         {
-          "component": "CONDITION_BLOCK",
+          "component": "CONDITION",
           "schemaVersion": 1,
           "type": "jira.condition.container.block",
           "value": {},
