@@ -267,6 +267,50 @@ flushTicketMailQueue();
 assertTrue(!is_file($outboxDir . '/' . $failedId . '.json'), 'unsent ticket is retried later');
 ticketMailSender(null);
 
+$ruleFile = dirname(__DIR__) . '/jira/automation-site-ticket.json';
+$ruleDoc = json_decode((string)file_get_contents($ruleFile), true);
+assertTrue(is_array($ruleDoc) && ($ruleDoc['cloud'] ?? true) === false, 'automation rule file is a server export');
+$rule = $ruleDoc['rules'][0] ?? [];
+assertTrue(($rule['name'] ?? '') === 'Заявка с сайта: разобрать письмо', 'automation rule keeps its name');
+assertTrue(($rule['projects'] ?? null) === [], 'automation rule stays global');
+assertTrue(!empty($rule['created']) && !empty($rule['updated']), 'automation rule has the dates import requires');
+$advanced = [];
+$containers = [];
+$walk = function ($component) use (&$walk, &$advanced, &$containers) {
+    if (($component['type'] ?? '') === 'jira.condition.container.block') {
+        $containers[] = $component;
+    }
+    $value = $component['value'] ?? null;
+    if (is_array($value) && !empty($value['advancedFields'])) {
+        $advanced[] = $value['advancedFields'];
+    }
+    foreach (array_merge($component['children'] ?? [], $component['conditions'] ?? []) as $child) {
+        $walk($child);
+    }
+};
+foreach (($rule['components'] ?? []) as $component) {
+    $walk($component);
+}
+assertTrue(count($advanced) === 5, 'automation rule has reporter and field updates');
+foreach ($advanced as $raw) {
+    $parsed = json_decode($raw, true);
+    assertTrue(is_array($parsed) && isset($parsed['fields']), 'additional fields are valid JSON before the rule runs');
+}
+assertTrue(count($containers) === 4, 'cabinet, phone, branch and asset each have their own if block');
+foreach ($containers as $container) {
+    assertTrue(count($container['children'] ?? []) === 1, 'optional field block is a single if, not an else-if chain');
+}
+
+$sampleBody = "Тема: Не включается\nEmail: ivan.petrov@bzklinika.ru\nКабинет: 185\nСообщение:\nЭкран пустой";
+$quotedBody = preg_replace('/^/m', '> ', $sampleBody);
+foreach ([$sampleBody, $quotedBody] as $body) {
+    $head = strstr($body, 'Сообщение:', true);
+    preg_match('/(?m)^[> \t]*Тема:[ \t]*([^\r\n]+)/', $head, $theme);
+    preg_match('/(?m)^[> \t]*Email:[ \t]*([^\s\r\n]+)/', $head, $email);
+    assertTrue(($theme[1] ?? '') === 'Не включается', 'rule regex reads the ticket subject');
+    assertTrue(($email[1] ?? '') === 'ivan.petrov@bzklinika.ru', 'rule regex reads the ticket email');
+}
+
 if ($failed) {
     fwrite(STDERR, "$failed test(s) failed\n");
     exit(1);

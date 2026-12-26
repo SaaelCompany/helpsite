@@ -149,7 +149,7 @@
                 "fieldId": "description",
                 "fieldType": "description",
                 "type": "SET",
-                "value": "{{issue.description.substringAfter(\"Сообщение:\").trim()}}\n\n{{issue.description.substringBefore(\"Сообщение:\").trim()}}"
+                "value": "{{issue.description.substringAfter(\"Сообщение:\").replaceAll(\"(?m)^> ?\", \"\").trim()}}\n\n{{issue.description.substringBefore(\"Сообщение:\").replaceAll(\"(?m)^> ?\", \"\").trim()}}"
               }
             ],
             "advancedFields": null,
@@ -187,7 +187,7 @@
           "type": "jira.issue.edit",
           "value": {
             "operations": [],
-            "advancedFields": "{\n  \"fields\": {\n    \"reporter\": {\n      \"name\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Email:[ \\t]*([^@\\s\\r\\n]+)@\").trim().asJsonString}}\n    }\n  }\n}",
+            "advancedFields": "{\n  \"fields\": {\n    \"reporter\": {\n      \"name\": \"{{customer.name}}\"\n    }\n  }\n}",
             "sendNotifications": false,
             "useLegacyRendering": false
           },
@@ -219,7 +219,7 @@
                   "type": "jira.issue.edit",
                   "value": {
                     "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"Кабинет\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Кабинет:[ \\t]*([^\\r\\n]+)\").trim().asJsonString}}\n  }\n}",
+                    "advancedFields": "{\n  \"fields\": {\n    \"Кабинет\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Кабинет:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
@@ -266,7 +266,21 @@
               "conditionParentId": null,
               "optimisedIds": [],
               "newComponent": false
-            },
+            }
+          ],
+          "conditions": [],
+          "id": "109",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION_BLOCK",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
             {
               "component": "CONDITION_BLOCK",
               "schemaVersion": 1,
@@ -281,14 +295,14 @@
                   "type": "jira.issue.edit",
                   "value": {
                     "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"Телефон\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Телефон:[ \\t]*([^\\r\\n]+)\").trim().asJsonString}}\n  }\n}",
+                    "advancedFields": "{\n  \"fields\": {\n    \"Телефон\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Телефон:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "114",
-                  "parentId": "113",
+                  "id": "115",
+                  "parentId": "114",
                   "conditionParentId": null,
                   "optimisedIds": [],
                   "newComponent": false
@@ -316,19 +330,33 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "115",
+                  "id": "116",
                   "parentId": null,
-                  "conditionParentId": "113",
+                  "conditionParentId": "114",
                   "optimisedIds": [],
                   "newComponent": false
                 }
               ],
-              "id": "113",
-              "parentId": "109",
+              "id": "114",
+              "parentId": "113",
               "conditionParentId": null,
               "optimisedIds": [],
               "newComponent": false
-            },
+            }
+          ],
+          "conditions": [],
+          "id": "113",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION_BLOCK",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
             {
               "component": "CONDITION_BLOCK",
               "schemaVersion": 1,
@@ -343,14 +371,14 @@
                   "type": "jira.issue.edit",
                   "value": {
                     "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"Филиал\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Филиал:[ \\t]*([^\\r\\n]+)\").trim().asJsonString}}\n  }\n}",
+                    "advancedFields": "{\n  \"fields\": {\n    \"Филиал\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Филиал:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "117",
-                  "parentId": "116",
+                  "id": "119",
+                  "parentId": "118",
                   "conditionParentId": null,
                   "optimisedIds": [],
                   "newComponent": false
@@ -378,19 +406,33 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "118",
+                  "id": "120",
                   "parentId": null,
-                  "conditionParentId": "116",
+                  "conditionParentId": "118",
                   "optimisedIds": [],
                   "newComponent": false
                 }
               ],
-              "id": "116",
-              "parentId": "109",
+              "id": "118",
+              "parentId": "117",
               "conditionParentId": null,
               "optimisedIds": [],
               "newComponent": false
-            },
+            }
+          ],
+          "conditions": [],
+          "id": "117",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "CONDITION_BLOCK",
+          "schemaVersion": 1,
+          "type": "jira.condition.container.block",
+          "value": {},
+          "children": [
             {
               "component": "CONDITION_BLOCK",
               "schemaVersion": 1,
@@ -405,14 +447,14 @@
                   "type": "jira.issue.edit",
                   "value": {
                     "operations": [],
-                    "advancedFields": "{\n  \"fields\": {\n    \"Актив проекта\": {{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Ключ:[ \\t]*([^\\r\\n]+)\").trim().asJsonString}}\n  }\n}",
+                    "advancedFields": "{\n  \"fields\": {\n    \"Актив проекта\": \"{{issue.description.substringBefore(\\\"Сообщение:\\\").match(\\\"(?m)^[> \\\\t]*Ключ:[ \\\\t]*([^\\\\r\\\\n]+)\\\").trim()}}\"\n  }\n}",
                     "sendNotifications": false,
                     "useLegacyRendering": false
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "120",
-                  "parentId": "119",
+                  "id": "123",
+                  "parentId": "122",
                   "conditionParentId": null,
                   "optimisedIds": [],
                   "newComponent": false
@@ -440,22 +482,22 @@
                   },
                   "children": [],
                   "conditions": [],
-                  "id": "121",
+                  "id": "124",
                   "parentId": null,
-                  "conditionParentId": "119",
+                  "conditionParentId": "122",
                   "optimisedIds": [],
                   "newComponent": false
                 }
               ],
-              "id": "119",
-              "parentId": "109",
+              "id": "122",
+              "parentId": "121",
               "conditionParentId": null,
               "optimisedIds": [],
               "newComponent": false
             }
           ],
           "conditions": [],
-          "id": "109",
+          "id": "121",
           "parentId": null,
           "conditionParentId": null,
           "optimisedIds": [],
