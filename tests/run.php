@@ -291,20 +291,40 @@ $walk = function ($component) use (&$walk, &$advanced, &$containers) {
 foreach (($rule['components'] ?? []) as $component) {
     $walk($component);
 }
-assertTrue(count($advanced) === 1, 'automation rule sets the reporter and no named custom fields');
+assertTrue(count($advanced) === 10, 'automation rule sets the reporter and the RMO custom fields');
 $written = [];
+$selects = [];
 foreach ($advanced as $raw) {
     $parsed = json_decode($raw, true);
     assertTrue(is_array($parsed) && isset($parsed['fields']), 'additional fields are valid JSON before the rule runs');
-    foreach (array_keys($parsed['fields'] ?? []) as $fieldName) {
+    foreach ($parsed['fields'] ?? [] as $fieldName => $fieldValue) {
         $written[] = $fieldName;
         assertTrue($fieldName === 'reporter' || strpos($fieldName, 'customfield_') === 0, 'additional fields use a system key or customfield id');
+        if (is_array($fieldValue)) {
+            $selects[$fieldName] = $fieldValue;
+        }
     }
 }
-assertTrue($written === ['reporter'], 'automation rule assigns the customer as reporter');
-assertTrue($containers === [], 'named RMO fields are not written until their customfield ids are known');
+assertTrue($written === [
+    'reporter',
+    'customfield_10308',
+    'customfield_10411',
+    'customfield_11208',
+    'customfield_11611',
+    'customfield_11207',
+    'customfield_12201',
+    'customfield_11602',
+    'customfield_11603',
+    'customfield_11604',
+], 'automation rule writes the RMO field ids from the edit form');
+assertTrue(isset($selects['customfield_10308']['value'], $selects['customfield_11611']['value']), 'branch and equipment type are written as select values');
+assertTrue(strpos($selects['customfield_11611']['value'], '.replace("Общеклиническое","Прочее")') !== false, 'catalog types outside the RMO list become Прочее');
+assertTrue(count($containers) === 9, 'each RMO field has its own if block');
+foreach ($containers as $container) {
+    assertTrue(count($container['children'] ?? []) === 1, 'optional field block is a single if, not an else-if chain');
+}
 
-$sampleBody = "Тема: Не включается\nEmail: ivan.petrov@bzklinika.ru\nФилиал: Клиника в Усть-Лабинске\nКабинет: 133\nКлюч: BZSO-167\nКлюч проекта: bzso\nАктив: Холодильник фармоцевтический ХФ-140 «Позис»\nТип: Общеклиническое\nИнвентарный номер: 2462\nСообщение:\nЭкран пустой";
+$sampleBody = "Тема: Не включается\nEmail: ivan.petrov@bzklinika.ru\nФилиал: Клиника в Усть-Лабинске\nКабинет: 133\nКлюч: BZSO-167\nКлюч проекта: bzso\nАктив: Холодильник фармоцевтический ХФ-140 «Позис»\nТип: Общеклиническое\nПроизводитель: Позис\nМодель: ХФ-140\nS/N: 215CV10086184\nИнвентарный номер: 2462\nСообщение:\nЭкран пустой";
 $quotedBody = preg_replace('/^/m', '> ', $sampleBody);
 $expected = [
     'Тема' => 'Не включается',
@@ -314,6 +334,9 @@ $expected = [
     'Ключ' => 'BZSO-167',
     'Актив' => 'Холодильник фармоцевтический ХФ-140 «Позис»',
     'Тип' => 'Общеклиническое',
+    'Производитель' => 'Позис',
+    'Модель' => 'ХФ-140',
+    'S/N' => '215CV10086184',
     'Инвентарный номер' => '2462',
 ];
 foreach ([$sampleBody, $quotedBody] as $body) {
