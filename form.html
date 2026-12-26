@@ -926,6 +926,7 @@
                     const result = await response.json();
 
                     if (result.success) {
+                        flushTicketMail();
                         alertBox.className = 'alert alert-success show';
                         alertBox.textContent = result.message || 'Заявка успешно отправлена!';
                         alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -979,6 +980,10 @@
                 else clearAsset();
             });
 
+            function flushTicketMail() {
+                fetch('flush.php', { method: 'POST', keepalive: true }).catch(function () {});
+            }
+
             async function bootForm() {
                 const initialProject = queryProject();
                 const initialKey = queryKey();
@@ -986,6 +991,7 @@
                     window.location.replace('index.html');
                     return;
                 }
+                flushTicketMail();
                 lockProject = Boolean(initialProject);
                 try {
                     const response = await fetch('asset.php?projects=1');

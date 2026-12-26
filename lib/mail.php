@@ -55,7 +55,29 @@ function enqueueTicketMail($to, $subject, $body) {
     return $id;
 }
 
+function logTicketMail($message) {
+    $dir = dirname(__DIR__) . '/logs';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    file_put_contents($dir . '/requests.log', date('Y-m-d H:i:s') . ' - ' . $message . PHP_EOL, FILE_APPEND);
+}
+
+function recoverStuckTicketMail($maxAge = 120) {
+    $dir = ticketOutboxDir();
+    foreach (glob($dir . '/*.json.sending') ?: [] as $claimed) {
+        if (!is_file($claimed) || (time() - filemtime($claimed)) < $maxAge) {
+            continue;
+        }
+        $original = substr($claimed, 0, -strlen('.sending'));
+        if (!is_file($original)) {
+            @rename($claimed, $original);
+        }
+    }
+}
+
 function flushTicketMailQueue($limit = 8) {
+    recoverStuckTicketMail();
     $dir = ticketOutboxDir();
     $files = glob($dir . '/*.json') ?: [];
     sort($files);
@@ -76,10 +98,12 @@ function flushTicketMailQueue($limit = 8) {
         $ok = sendTicketMail($item['to'], $item['subject'], (string)($item['body'] ?? ''));
         if ($ok) {
             unlink($claimed);
+            logTicketMail('Письмо заявки передано почте хостинга');
         } else {
             $item['attempts'] = (int)($item['attempts'] ?? 0) + 1;
             file_put_contents($claimed, json_encode($item, JSON_UNESCAPED_UNICODE), LOCK_EX);
             rename($claimed, $file);
+            logTicketMail('Почта хостинга не приняла письмо заявки, попытка ' . $item['attempts']);
         }
         $handled++;
     }
