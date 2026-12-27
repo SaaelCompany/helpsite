@@ -2,11 +2,14 @@
 require_once dirname(__DIR__) . '/lib/auth.php';
 require_once dirname(__DIR__) . '/lib/admin_ui.php';
 require_once dirname(__DIR__) . '/lib/store.php';
+require_once dirname(__DIR__) . '/lib/mail.php';
 requireAdmin();
+flushTicketMailQueue();
 
 $ok = '';
 $error = '';
 $settings = loadSettings();
+$waitingMail = ticketOutboxCount();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireCsrf();
     $settings['siteUrl'] = trim((string)($_POST['siteUrl'] ?? ''));
@@ -16,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Не удалось сохранить настройки.';
     } else {
         $ok = 'Настройки сохранены.';
+        $settings = loadSettings();
     }
 }
 
@@ -35,6 +39,7 @@ adminHeader('Настройки', 'settings');
 <div class="card">
     <p>Почта, на которую поступают заявки, задаётся отдельно для каждого проекта.</p>
     <p class="muted" style="margin-top:8px">Сайт только отправляет письмо на этот адрес через почту хостинга. Корпоративный ящик к сайту не подключается, пароль от него не нужен. Адрес сотрудника остаётся в тексте заявки.</p>
+    <p class="muted" style="margin-top:8px">Писем в очереди: <?= (int)$waitingMail ?>. Они уходят после отправки заявки и при открытии сайта.</p>
     <p style="margin-top:12px"><a class="btn" href="projects.php">Открыть проекты</a></p>
 </div>
 <div class="card">
