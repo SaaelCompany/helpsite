@@ -926,7 +926,6 @@
                     const result = await response.json();
 
                     if (result.success) {
-                        flushTicketMail();
                         alertBox.className = 'alert alert-success show';
                         alertBox.textContent = result.message || 'Заявка успешно отправлена!';
                         alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
