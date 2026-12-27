@@ -2,14 +2,15 @@
 
 require_once __DIR__ . '/store.php';
 
-function ticketMailHeaders() {
-    return [
-        'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=utf-8',
-        'Date: ' . date('r'),
-        'Message-ID: <' . bin2hex(random_bytes(12)) . '@helpsite>',
-        'X-Priority: 1',
-    ];
+function ticketMailHeaders($replyTo = '') {
+    $headers = [];
+    if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
+        $headers[] = 'From: ' . $replyTo;
+        $headers[] = 'Reply-To: ' . $replyTo;
+    }
+    $headers[] = 'MIME-Version: 1.0';
+    $headers[] = 'Content-Type: text/plain; charset=utf-8';
+    return $headers;
 }
 
 function ticketMailSender($sender = false) {
@@ -20,13 +21,13 @@ function ticketMailSender($sender = false) {
     return $current;
 }
 
-function sendTicketMail($to, $subject, $body) {
+function sendTicketMail($to, $subject, $body, $replyTo = '') {
     $sender = ticketMailSender();
     if (is_callable($sender)) {
         return (bool)$sender($to, $subject, $body);
     }
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
-    $headerText = implode("\r\n", ticketMailHeaders());
+    $headerText = implode("\r\n", ticketMailHeaders($replyTo));
     return mail($to, $encodedSubject, $body, $headerText);
 }
 
@@ -38,7 +39,7 @@ function ticketOutboxDir() {
     return $dir;
 }
 
-function enqueueTicketMail($to, $subject, $body) {
+function enqueueTicketMail($to, $subject, $body, $replyTo = '') {
     $id = bin2hex(random_bytes(8));
     $path = ticketOutboxDir() . '/' . $id . '.json';
     $payload = json_encode([
@@ -46,6 +47,7 @@ function enqueueTicketMail($to, $subject, $body) {
         'to' => $to,
         'subject' => $subject,
         'body' => $body,
+        'replyTo' => $replyTo,
         'created' => date('c'),
         'attempts' => 0,
     ], JSON_UNESCAPED_UNICODE);
@@ -95,7 +97,7 @@ function flushTicketMailQueue($limit = 8) {
             unlink($claimed);
             continue;
         }
-        $ok = sendTicketMail($item['to'], $item['subject'], (string)($item['body'] ?? ''));
+        $ok = sendTicketMail($item['to'], $item['subject'], (string)($item['body'] ?? ''), (string)($item['replyTo'] ?? ''));
         if ($ok) {
             unlink($claimed);
             logTicketMail('Письмо заявки передано почте хостинга');
