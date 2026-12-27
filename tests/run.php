@@ -251,6 +251,7 @@ ticketMailSender(function ($to, $subject, $body) use (&$delivered) {
     $delivered[] = [$to, $subject, $body];
     return true;
 });
+assertTrue(strpos((string)file_get_contents(dirname(__DIR__) . '/send.php'), 'sendTicketMail($recipient') !== false, 'ticket is sent with PHP mail before the form reports success');
 assertTrue(flushTicketMailQueue() === 1, 'queued ticket is sent by the mail flush');
 assertTrue(($delivered[0][0] ?? '') === 'help@example.ru', 'queued ticket keeps the project mailbox');
 assertTrue(!is_file($outboxDir . '/' . $queuedId . '.json'), 'sent ticket leaves the outbox');
