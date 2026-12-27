@@ -248,14 +248,10 @@ assertTrue(is_string($queuedId) && $queuedId !== '', 'ticket mail is queued');
 assertTrue(is_file($outboxDir . '/' . $queuedId . '.json'), 'queued ticket is stored in outbox');
 $queuedMail = json_decode((string)file_get_contents($outboxDir . '/' . $queuedId . '.json'), true);
 assertTrue(($queuedMail['replyTo'] ?? '') === 'ivan.petrov@bzklinika.ru', 'queued ticket keeps the employee reply address');
-$savedSettings = loadSettings();
-$savedSettings['mailFrom'] = 'noreply@help.example.ru';
-assertTrue(saveSettings($savedSettings), 'hosting sender is saved');
-assertTrue((loadSettings()['mailFrom'] ?? '') === 'noreply@help.example.ru', 'hosting sender stays in settings');
-$headers = ticketMailHeaders('noreply@help.example.ru', 'ivan.petrov@bzklinika.ru');
-assertTrue(in_array('From: noreply@help.example.ru', $headers, true), 'ticket mail uses the hosting sender');
+$headers = ticketMailHeaders('ivan.petrov@bzklinika.ru', 'ivan.petrov@bzklinika.ru');
+assertTrue(in_array('From: ivan.petrov@bzklinika.ru', $headers, true), 'ticket mail keeps the working PHP From header');
 assertTrue(in_array('Reply-To: ivan.petrov@bzklinika.ru', $headers, true), 'ticket mail keeps the employee reply address');
-assertTrue(!in_array('From: ivan.petrov@bzklinika.ru', $headers, true), 'ticket mail does not send as the employee');
+assertTrue(ticketMailReplyFromBody("Email: ivan.petrov@bzklinika.ru\nТема: Тест") === 'ivan.petrov@bzklinika.ru', 'queued letter without reply field still has the employee address');
 $delivered = [];
 ticketMailSender(function ($to, $subject, $body, $replyTo = '') use (&$delivered) {
     $delivered[] = [$to, $subject, $body, $replyTo];

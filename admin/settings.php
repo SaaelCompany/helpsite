@@ -13,11 +13,8 @@ $waitingMail = ticketOutboxCount();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireCsrf();
     $settings['siteUrl'] = trim((string)($_POST['siteUrl'] ?? ''));
-    $settings['mailFrom'] = trim((string)($_POST['mailFrom'] ?? ''));
     if ($settings['siteUrl'] !== '' && !filter_var($settings['siteUrl'], FILTER_VALIDATE_URL)) {
         $error = 'Адрес сайта для QR указан неверно.';
-    } elseif ($settings['mailFrom'] !== '' && !filter_var($settings['mailFrom'], FILTER_VALIDATE_EMAIL)) {
-        $error = 'Ящик отправителя указан неверно.';
     } elseif (!saveSettings($settings)) {
         $error = 'Не удалось сохранить настройки.';
     } else {
@@ -36,9 +33,6 @@ adminHeader('Настройки', 'settings');
         <label for="siteUrl">Публичный адрес сайта для QR</label>
         <input id="siteUrl" name="siteUrl" placeholder="https://help.example.ru" value="<?= h($settings['siteUrl']) ?>">
         <p class="muted" style="margin:-6px 0 12px">Этот адрес попадёт в QR. Если поле пустое, берётся текущий адрес сайта.</p>
-        <label for="mailFrom">Ящик отправителя на хостинге</label>
-        <input id="mailFrom" name="mailFrom" placeholder="noreply@домен-сайта" value="<?= h($settings['mailFrom'] ?? '') ?>">
-        <p class="muted" style="margin:-6px 0 12px">Создайте этот ящик в почте хостинга. Пароль не нужен: сайт передаёт письмо почте хостинга и указывает этот адрес как отправителя. Корпоративный ящик сюда не ставьте. Если поле пустое, хостинг подставляет технический адрес, и корпоративная почта такое письмо часто не принимает.</p>
         <button type="submit">Сохранить</button>
     </form>
 </div>

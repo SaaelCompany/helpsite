@@ -90,7 +90,6 @@ function defaultSettings() {
         'siteUrl' => '',
         'recipient' => 'help@bzklinika.ru',
         'mailFromDomain' => '@bzklinika.ru',
-        'mailFrom' => '',
     ];
 }
 
@@ -101,9 +100,7 @@ function loadSettings() {
 
 function saveSettings($settings) {
     $clean = array_merge(defaultSettings(), $settings);
-    $mailFrom = trim((string)($clean['mailFrom'] ?? ''));
-    $clean['mailFrom'] = ($mailFrom !== '' && !preg_match('/[\r\n]/', $mailFrom) && filter_var($mailFrom, FILTER_VALIDATE_EMAIL)) ? $mailFrom : '';
-    unset($clean['smtpHost'], $clean['smtpPort'], $clean['smtpUser'], $clean['smtpPassword']);
+    unset($clean['mailFrom'], $clean['smtpHost'], $clean['smtpPort'], $clean['smtpUser'], $clean['smtpPassword']);
     return writeJsonFile(dataDir() . '/settings.json', $clean);
 }
 
