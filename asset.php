@@ -4,12 +4,14 @@ header('Cache-Control: no-store');
 
 require_once __DIR__ . '/lib/catalog.php';
 require_once __DIR__ . '/lib/projects.php';
+require_once __DIR__ . '/lib/store.php';
 
 if (isset($_GET['projects'])) {
     echo json_encode([
         'success' => true,
         'projects' => publicProjects(),
         'default' => defaultProjectKey(),
+        'page' => pickerPageText(),
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
