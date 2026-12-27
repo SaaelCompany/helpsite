@@ -90,7 +90,25 @@ function defaultSettings() {
         'siteUrl' => '',
         'recipient' => 'help@bzklinika.ru',
         'mailFromDomain' => '@bzklinika.ru',
+        'pickerBrand' => 'Клиника «Будь Здоров»',
+        'pickerTitle' => 'Выберите проект',
+        'pickerLead' => 'Откройте нужное направление и оставьте заявку. Если на оборудовании есть QR-код, его можно отсканировать сразу.',
+        'pickerQrMeta' => 'Можно отсканировать QR на оборудовании',
+        'pickerPlainMeta' => 'Заявка без QR-кода',
+        'pickerOpen' => 'Открыть заявку',
+        'pickerAdmin' => 'Вход для администратора',
     ];
+}
+
+function pickerPageText() {
+    $settings = loadSettings();
+    $defaults = defaultSettings();
+    $text = [];
+    foreach (['pickerBrand', 'pickerTitle', 'pickerLead', 'pickerQrMeta', 'pickerPlainMeta', 'pickerOpen', 'pickerAdmin'] as $key) {
+        $value = trim((string)($settings[$key] ?? ''));
+        $text[$key] = $value !== '' ? $value : $defaults[$key];
+    }
+    return $text;
 }
 
 function loadSettings() {

@@ -278,6 +278,16 @@ flushTicketMailQueue();
 assertTrue(!is_file($stuckFile) && !is_file($stuckFile . '.sending'), 'ticket left mid-send returns to the queue and is sent');
 ticketMailSender(null);
 
+$settingsBefore = loadSettings();
+assertTrue((pickerPageText()['pickerTitle'] ?? '') === 'Выберите проект', 'picker page keeps the default title');
+$settingsBefore['pickerTitle'] = 'Выберите направление';
+$settingsBefore['pickerLead'] = '';
+assertTrue(saveSettings($settingsBefore), 'picker page text is saved');
+$savedPage = pickerPageText();
+assertTrue(($savedPage['pickerTitle'] ?? '') === 'Выберите направление', 'saved picker title is returned to the page');
+assertTrue(($savedPage['pickerLead'] ?? '') !== '', 'empty picker text falls back to the default');
+saveSettings(array_merge($settingsBefore, defaultSettings(), ['siteUrl' => $settingsBefore['siteUrl'] ?? '']));
+
 if ($failed) {
     fwrite(STDERR, "$failed test(s) failed\n");
     exit(1);

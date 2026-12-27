@@ -144,16 +144,16 @@
             <div>
                 <div class="brand">
                     <img src="stp.ico" alt="">
-                    <span>Клиника <em>«Будь Здоров»</em></span>
+                    <span id="pickerBrand">Клиника <em>«Будь Здоров»</em></span>
                 </div>
-                <h1>Выберите проект</h1>
-                <p class="lead">Откройте нужное направление и оставьте заявку. Если на оборудовании есть QR-код, его можно отсканировать сразу.</p>
+                <h1 id="pickerTitle">Выберите проект</h1>
+                <p class="lead" id="pickerLead">Откройте нужное направление и оставьте заявку. Если на оборудовании есть QR-код, его можно отсканировать сразу.</p>
             </div>
         </div>
         <div id="projectGrid" class="grid" aria-live="polite">
             <div class="empty">Загружаем проекты...</div>
         </div>
-        <p class="foot"><a href="admin/login.php">Вход для администратора</a></p>
+        <p class="foot"><a id="pickerAdmin" href="admin/login.php">Вход для администратора</a></p>
     </main>
     <script>
         (function() {
@@ -171,6 +171,30 @@
                 });
             }
 
+            const pageText = {
+                pickerBrand: 'Клиника «Будь Здоров»',
+                pickerTitle: 'Выберите проект',
+                pickerLead: 'Откройте нужное направление и оставьте заявку. Если на оборудовании есть QR-код, его можно отсканировать сразу.',
+                pickerQrMeta: 'Можно отсканировать QR на оборудовании',
+                pickerPlainMeta: 'Заявка без QR-кода',
+                pickerOpen: 'Открыть заявку',
+                pickerAdmin: 'Вход для администратора'
+            };
+
+            function applyPageText(page) {
+                Object.keys(pageText).forEach(function(key) {
+                    if (page && page[key]) pageText[key] = page[key];
+                    const node = document.getElementById(key);
+                    if (!node) return;
+                    if (key === 'pickerBrand' && pageText[key] === 'Клиника «Будь Здоров»') {
+                        node.innerHTML = 'Клиника <em>«Будь Здоров»</em>';
+                        return;
+                    }
+                    node.textContent = pageText[key];
+                });
+                document.title = pageText.pickerTitle + ' | ' + pageText.pickerBrand;
+            }
+
             function render(projects) {
                 if (!projects.length) {
                     grid.innerHTML = '<div class="empty">Проекты пока не добавлены.</div>';
@@ -180,19 +204,22 @@
                     const icon = project.icon
                         ? '<img class="icon" src="' + escapeHtml(project.icon) + '" alt="">'
                         : '<div class="icon icon-fallback">' + escapeHtml((project.name || '?').slice(0, 1)) + '</div>';
-                    const meta = project.qrEnabled ? 'Можно отсканировать QR на оборудовании' : 'Заявка без QR-кода';
+                    const meta = project.qrEnabled ? pageText.pickerQrMeta : pageText.pickerPlainMeta;
                     return '<a class="project-card" href="form.html?project=' + encodeURIComponent(project.key) + '">'
                         + icon
                         + '<h2>' + escapeHtml(project.name) + '</h2>'
-                        + '<div class="meta">' + meta + '</div>'
-                        + '<div class="go">Открыть заявку</div>'
+                        + '<div class="meta">' + escapeHtml(meta) + '</div>'
+                        + '<div class="go">' + escapeHtml(pageText.pickerOpen) + '</div>'
                         + '</a>';
                 }).join('');
             }
 
             fetch('asset.php?projects=1')
                 .then(function(response) { return response.json(); })
-                .then(function(result) { render(result.projects || []); })
+                .then(function(result) {
+                    applyPageText(result.page || {});
+                    render(result.projects || []);
+                })
                 .catch(function() {
                     grid.innerHTML = '<div class="error">Не удалось загрузить проекты. Обновите страницу.</div>';
                 });
