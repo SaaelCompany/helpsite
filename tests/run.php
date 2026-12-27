@@ -278,6 +278,12 @@ flushTicketMailQueue();
 assertTrue(!is_file($stuckFile) && !is_file($stuckFile . '.sending'), 'ticket left mid-send returns to the queue and is sent');
 ticketMailSender(null);
 
+$printJs = (string)file_get_contents(dirname(__DIR__) . '/js/print.js');
+$printCss = (string)file_get_contents(dirname(__DIR__) . '/css/admin.css');
+assertTrue(strpos($printJs, 'marginBottom') === false && strpos($printJs, 'label-slot') !== false, 'print labels keep a separate slot for the real sticker size');
+assertTrue(strpos($printCss, '.label-slot .label-sheet') !== false && strpos($printCss, 'width: var(--label-w)') !== false, 'print layout uses the full sticker size');
+assertTrue(strpos($printCss, 'margin-bottom: calc(54mm') === false, 'print layout does not pull stickers over each other');
+
 if ($failed) {
     fwrite(STDERR, "$failed test(s) failed\n");
     exit(1);
