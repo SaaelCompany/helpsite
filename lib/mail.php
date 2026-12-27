@@ -2,14 +2,34 @@
 
 require_once __DIR__ . '/store.php';
 
-function ticketMailHeaders() {
-    return [
-        'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=utf-8',
-        'Date: ' . date('r'),
-        'Message-ID: <' . bin2hex(random_bytes(12)) . '@helpsite>',
-        'X-Priority: 1',
-    ];
+function ticketMailAddress($value) {
+    $value = trim((string)$value);
+    if ($value === '' || preg_match('/[\r\n]/', $value)) {
+        return '';
+    }
+    return filter_var($value, FILTER_VALIDATE_EMAIL) ? $value : '';
+}
+
+function ticketMailReplyFromBody($body) {
+    if (preg_match('/^Email:\s*(\S+)/m', (string)$body, $match)) {
+        return ticketMailAddress($match[1]);
+    }
+    return '';
+}
+
+function ticketMailHeaders($from = '', $replyTo = '') {
+    $from = ticketMailAddress($from);
+    $replyTo = ticketMailAddress($replyTo);
+    $headers = [];
+    if ($from !== '') {
+        $headers[] = 'From: ' . $from;
+    }
+    if ($replyTo !== '') {
+        $headers[] = 'Reply-To: ' . $replyTo;
+    }
+    $headers[] = 'Content-Type: text/plain; charset=utf-8';
+    $headers[] = 'MIME-Version: 1.0';
+    return $headers;
 }
 
 function ticketMailSender($sender = false) {
@@ -20,13 +40,17 @@ function ticketMailSender($sender = false) {
     return $current;
 }
 
-function sendTicketMail($to, $subject, $body) {
+function sendTicketMail($to, $subject, $body, $replyTo = '') {
+    $from = ticketMailAddress($replyTo);
+    if ($from === '') {
+        $from = ticketMailReplyFromBody($body);
+    }
     $sender = ticketMailSender();
     if (is_callable($sender)) {
-        return (bool)$sender($to, $subject, $body);
+        return (bool)$sender($to, $subject, $body, $from);
     }
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
-    $headerText = implode("\r\n", ticketMailHeaders());
+    $headerText = implode("\r\n", ticketMailHeaders($from, $from));
     return mail($to, $encodedSubject, $body, $headerText);
 }
 
@@ -38,14 +62,19 @@ function ticketOutboxDir() {
     return $dir;
 }
 
-function enqueueTicketMail($to, $subject, $body) {
+function enqueueTicketMail($to, $subject, $body, $replyTo = '') {
     $id = bin2hex(random_bytes(8));
     $path = ticketOutboxDir() . '/' . $id . '.json';
+    $replyTo = ticketMailAddress($replyTo);
+    if ($replyTo === '') {
+        $replyTo = ticketMailReplyFromBody($body);
+    }
     $payload = json_encode([
         'id' => $id,
         'to' => $to,
         'subject' => $subject,
         'body' => $body,
+        'replyTo' => $replyTo,
         'created' => date('c'),
         'attempts' => 0,
     ], JSON_UNESCAPED_UNICODE);
@@ -95,10 +124,14 @@ function flushTicketMailQueue($limit = 8) {
             unlink($claimed);
             continue;
         }
-        $ok = sendTicketMail($item['to'], $item['subject'], (string)($item['body'] ?? ''));
+        $replyTo = ticketMailAddress($item['replyTo'] ?? '');
+        if ($replyTo === '') {
+            $replyTo = ticketMailReplyFromBody($item['body'] ?? '');
+        }
+        $ok = sendTicketMail($item['to'], $item['subject'], (string)($item['body'] ?? ''), $replyTo);
         if ($ok) {
             unlink($claimed);
-            logTicketMail('Письмо заявки передано почте хостинга');
+            logTicketMail('Письмо заявки передано почте хостинга' . ($replyTo !== '' ? ', отправитель ' . $replyTo : ''));
         } else {
             $item['attempts'] = (int)($item['attempts'] ?? 0) + 1;
             file_put_contents($claimed, json_encode($item, JSON_UNESCAPED_UNICODE), LOCK_EX);

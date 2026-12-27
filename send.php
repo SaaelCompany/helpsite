@@ -80,11 +80,11 @@ if ($dryRun) {
 
 // ---------- ОТПРАВКА ----------
 flushTicketMailQueue();
-if (sendTicketMail($recipient, ticketSubject($ticket), $body)) {
+if (sendTicketMail($recipient, ticketSubject($ticket), $body, $email)) {
     echo json_encode(['success' => true, 'message' => 'Заявка успешно отправлена!']);
     logMessage("Успешно отправлено от $email, проект {$ticket['project']}, филиал {$ticket['branch']}, ключ {$ticket['key']}, IP: " . $_SERVER['REMOTE_ADDR']);
 } else {
-    enqueueTicketMail($recipient, ticketSubject($ticket), $body);
+    enqueueTicketMail($recipient, ticketSubject($ticket), $body, $email);
     echo json_encode(['success' => false, 'message' => 'Ошибка отправки письма. Попробуйте позже.']);
     logMessage("Ошибка mail() для $email, IP: " . $_SERVER['REMOTE_ADDR']);
 }
