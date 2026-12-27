@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = saveProjectFields($_POST['key'] ?? '', collectProjectFieldsFromPost($_POST));
         if ($error === '') {
             $openKey = normalizeProjectKey($_POST['key'] ?? '');
-            header('Location: projects.php?open=' . rawurlencode($openKey) . '#fields-' . rawurlencode($openKey));
+            header('Location: projects.php?open=' . rawurlencode($openKey) . '&saved=1#fields-' . rawurlencode($openKey));
             exit;
         }
     } else {
@@ -64,9 +64,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $projects = loadProjects();
 $openFields = normalizeProjectKey($_GET['open'] ?? '');
+if ($ok === '' && isset($_GET['saved'])) {
+    $ok = 'Поля сохранены.';
+}
 adminHeader('Проекты', 'projects');
 ?>
-<?php if ($ok): ?><div class="alert alert-ok"><?= h($ok) ?></div><?php endif; ?>
+<?php if ($ok && !isset($_GET['saved'])): ?><div class="alert alert-ok"><?= h($ok) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert alert-error"><?= h($error) ?></div><?php endif; ?>
 <div class="card">
     <p>У каждого проекта своя иконка, свой почтовый ящик и свои поля заявки. Порядок карточек ниже задаёт порядок порталов на странице выбора проекта. QR-коды нужны не всем проектам: их можно включить только там, где оборудование маркируется наклейками.</p>
@@ -140,11 +143,14 @@ adminHeader('Проекты', 'projects');
     </form>
     <details class="fields-panel" id="fields-<?= h($project['key']) ?>" <?= $openFields === $project['key'] ? 'open' : '' ?>>
         <summary>Поля заявки · <?= count($fields) ?></summary>
+        <?php if (isset($_GET['saved']) && $openFields === $project['key']): ?>
+            <div class="alert alert-ok">Поля сохранены.</div>
+        <?php endif; ?>
         <form method="post" class="fields-form">
             <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
             <input type="hidden" name="action" value="fields">
             <input type="hidden" name="key" value="<?= h($project['key']) ?>">
-            <p class="muted field-note">Эти поля показываются только в форме этого проекта. Логин, тема и описание остаются обязательными. Остальные поля можно удалить.</p>
+            <p class="muted field-note">Эти поля показываются только в форме этого проекта. Логин, тема и описание остаются обязательными. Остальные поля можно удалить. Кнопки «Выше» и «Ниже» задают порядок полей в форме. Порядок сохраняется вместе с полями.</p>
             <div class="field-list">
                 <?php foreach ($fields as $field): ?>
                     <div class="field-row">
@@ -162,6 +168,10 @@ adminHeader('Проекты', 'projects');
                             <input type="checkbox" name="field_required[<?= h($field['id']) ?>]" value="1" <?= !empty($field['required']) ? 'checked' : '' ?> <?= !empty($field['locked']) ? 'disabled' : '' ?>>
                             Обязательное
                         </label>
+                        <span class="field-order-actions">
+                            <button type="button" class="btn-secondary field-up">Выше</button>
+                            <button type="button" class="btn-secondary field-down">Ниже</button>
+                        </span>
                         <?php if (!empty($field['locked'])): ?>
                             <input type="hidden" name="field_required[<?= h($field['id']) ?>]" value="1">
                             <span class="muted">Обязательное поле</span>
@@ -219,10 +229,30 @@ adminHeader('Проекты', 'projects');
     </form>
 </div>
 <script>
-document.querySelectorAll('.field-delete').forEach(function (button) {
-    button.addEventListener('click', function () {
+function refreshFieldOrder(list) {
+    var rows = list.querySelectorAll('.field-row');
+    rows.forEach(function (row, index) {
+        var up = row.querySelector('.field-up');
+        var down = row.querySelector('.field-down');
+        if (up) up.disabled = index === 0;
+        if (down) down.disabled = index === rows.length - 1;
+    });
+}
+document.querySelectorAll('.field-list').forEach(function (list) {
+    refreshFieldOrder(list);
+    list.addEventListener('click', function (event) {
+        var button = event.target.closest('.field-up, .field-down, .field-delete');
+        if (!button || !list.contains(button)) return;
         var row = button.closest('.field-row');
-        if (row) row.remove();
+        if (!row) return;
+        if (button.classList.contains('field-delete')) {
+            row.remove();
+        } else if (button.classList.contains('field-up') && row.previousElementSibling) {
+            list.insertBefore(row, row.previousElementSibling);
+        } else if (button.classList.contains('field-down') && row.nextElementSibling) {
+            list.insertBefore(row.nextElementSibling, row);
+        }
+        refreshFieldOrder(list);
     });
 });
 </script>
