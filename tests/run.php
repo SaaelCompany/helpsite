@@ -243,25 +243,33 @@ $outboxDir = ticketOutboxDir();
 foreach (glob($outboxDir . '/*.json') ?: [] as $oldMail) {
     unlink($oldMail);
 }
-$queuedId = enqueueTicketMail('help@example.ru', 'Проверка очереди', 'Текст заявки');
+$queuedId = enqueueTicketMail('help@example.ru', 'Проверка очереди', "Email: ivan.petrov@bzklinika.ru\nТекст заявки", 'ivan.petrov@bzklinika.ru');
 assertTrue(is_string($queuedId) && $queuedId !== '', 'ticket mail is queued');
 assertTrue(is_file($outboxDir . '/' . $queuedId . '.json'), 'queued ticket is stored in outbox');
+$queuedMail = json_decode((string)file_get_contents($outboxDir . '/' . $queuedId . '.json'), true);
+assertTrue(($queuedMail['replyTo'] ?? '') === 'ivan.petrov@bzklinika.ru', 'queued ticket keeps the employee reply address');
+$headers = ticketMailHeaders('ivan.petrov@bzklinika.ru', 'ivan.petrov@bzklinika.ru');
+assertTrue(($headers[0] ?? '') === 'From: ivan.petrov@bzklinika.ru', 'ticket mail keeps the working PHP From header');
+assertTrue(($headers[1] ?? '') === 'Reply-To: ivan.petrov@bzklinika.ru', 'ticket mail keeps the working PHP Reply-To header');
+assertTrue(ticketMailReplyFromBody("Email: ivan.petrov@bzklinika.ru\nТема: Тест") === 'ivan.petrov@bzklinika.ru', 'queued letter without reply field still has the employee address');
+assertTrue(ticketMailAddress("ivan.petrov@bzklinika.ru\r\nBcc: other@example.ru") === '', 'mail address rejects a header break');
 $delivered = [];
-ticketMailSender(function ($to, $subject, $body) use (&$delivered) {
-    $delivered[] = [$to, $subject, $body];
+ticketMailSender(function ($to, $subject, $body, $replyTo = '') use (&$delivered) {
+    $delivered[] = [$to, $subject, $body, $replyTo];
     return true;
 });
-assertTrue(strpos((string)file_get_contents(dirname(__DIR__) . '/send.php'), 'sendTicketMail($recipient') !== false, 'ticket is sent with PHP mail before the form reports success');
+assertTrue(strpos((string)file_get_contents(dirname(__DIR__) . '/send.php'), 'sendTicketMail($recipient, ticketSubject($ticket), $body, $email)') !== false, 'ticket is sent with PHP mail before the form reports success');
 assertTrue(flushTicketMailQueue() === 1, 'queued ticket is sent by the mail flush');
 assertTrue(($delivered[0][0] ?? '') === 'help@example.ru', 'queued ticket keeps the project mailbox');
+assertTrue(($delivered[0][3] ?? '') === 'ivan.petrov@bzklinika.ru', 'flushed ticket keeps the employee reply address');
 assertTrue(!is_file($outboxDir . '/' . $queuedId . '.json'), 'sent ticket leaves the outbox');
 $failedId = enqueueTicketMail('help@example.ru', 'Повтор', 'Текст');
-ticketMailSender(function () {
+ticketMailSender(function ($to, $subject, $body, $replyTo = '') {
     return false;
 });
 flushTicketMailQueue();
 assertTrue(is_file($outboxDir . '/' . $failedId . '.json'), 'unsent ticket stays in the outbox');
-ticketMailSender(function () {
+ticketMailSender(function ($to, $subject, $body, $replyTo = '') {
     return true;
 });
 flushTicketMailQueue();
