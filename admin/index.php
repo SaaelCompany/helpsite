@@ -3,7 +3,9 @@ require_once dirname(__DIR__) . '/lib/auth.php';
 require_once dirname(__DIR__) . '/lib/admin_ui.php';
 require_once dirname(__DIR__) . '/lib/catalog.php';
 require_once dirname(__DIR__) . '/lib/store.php';
+require_once dirname(__DIR__) . '/lib/mail.php';
 requireAdmin();
+flushTicketMailQueue();
 
 $projects = loadProjects();
 $totalAssets = 0;
