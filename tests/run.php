@@ -252,6 +252,10 @@ ticketMailSender(function ($to, $subject, $body) use (&$delivered) {
     return true;
 });
 assertTrue(strpos((string)file_get_contents(dirname(__DIR__) . '/send.php'), 'sendTicketMail($recipient') !== false, 'ticket is sent with PHP mail before the form reports success');
+$mailHeaders = ticketMailHeaders('ivan.petrov@bzklinika.ru');
+assertTrue(in_array('From: ivan.petrov@bzklinika.ru', $mailHeaders, true), 'ticket mail keeps the original From header');
+assertTrue(in_array('Reply-To: ivan.petrov@bzklinika.ru', $mailHeaders, true), 'ticket mail keeps the original Reply-To header');
+assertTrue(!in_array('Message-ID: ', array_map(function ($header) { return substr($header, 0, 12); }, $mailHeaders), true), 'ticket mail does not add the later Message-ID header');
 assertTrue(flushTicketMailQueue() === 1, 'queued ticket is sent by the mail flush');
 assertTrue(($delivered[0][0] ?? '') === 'help@example.ru', 'queued ticket keeps the project mailbox');
 assertTrue(!is_file($outboxDir . '/' . $queuedId . '.json'), 'sent ticket leaves the outbox');
