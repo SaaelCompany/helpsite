@@ -617,6 +617,7 @@
                     { id: 'message', label: 'Описание проблемы', required: true },
                     { id: 'branch', label: 'Филиал', required: true }
                 ];
+                renderCustomFields(project);
                 const groups = {};
                 ticketForm.querySelectorAll('[data-field]').forEach(function(group) {
                     groups[group.dataset.field] = group;
@@ -628,14 +629,13 @@
                     const visible = field.id === 'key' ? !!(project && project.qrEnabled) : true;
                     group.style.display = visible ? '' : 'none';
                     setGroupLabel(group, field);
-                    ticketForm.insertBefore(group, customFields || anchor);
+                    ticketForm.insertBefore(group, anchor);
                 });
                 Object.keys(groups).forEach(function(fieldId) {
                     if (String(fieldId).indexOf('custom_') === 0) return;
                     const known = fields.some(function(field) { return field.id === fieldId; });
                     if (!known) groups[fieldId].style.display = 'none';
                 });
-                renderCustomFields(project);
                 if (customFields && anchor) ticketForm.insertBefore(customFields, anchor);
             }
 

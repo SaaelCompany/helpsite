@@ -186,6 +186,15 @@ $postedFields = collectProjectFieldsFromPost([
 ]);
 $postedIds = array_map(function ($field) { return $field['id']; }, $postedFields);
 assertTrue(!in_array('phone', $postedIds, true), 'deleted phone field is not saved');
+$orderedFields = normalizeProjectFields([
+    ['id' => 'branch', 'enabled' => true, 'required' => true, 'label' => 'Филиал'],
+    ['id' => 'login', 'enabled' => true, 'required' => true, 'label' => 'Логин'],
+    ['id' => 'phone', 'enabled' => true, 'required' => false, 'label' => 'Телефон'],
+    ['id' => 'subject', 'enabled' => true, 'required' => true, 'label' => 'Тема'],
+    ['id' => 'message', 'enabled' => true, 'required' => true, 'label' => 'Описание'],
+]);
+$orderedIds = array_map(function ($field) { return $field['id']; }, $orderedFields);
+assertTrue($orderedIds === ['branch', 'login', 'phone', 'subject', 'message'], 'saved field order is kept');
 assertTrue(saveProjectFields('labtest', [
     ['id' => 'login', 'enabled' => true, 'required' => true, 'label' => 'Логин'],
     ['id' => 'subject', 'enabled' => true, 'required' => true, 'label' => 'Тема'],
@@ -196,6 +205,8 @@ assertTrue(saveProjectFields('labtest', [
     ['id' => 'key', 'enabled' => false, 'required' => false, 'label' => 'Ключ'],
     ['id' => 'custom_dept01', 'kind' => 'text', 'label' => 'Отдел', 'enabled' => true, 'required' => true],
 ]) === '', 'project fields can be saved separately');
+$savedOrder = array_map(function ($field) { return $field['id']; }, publicProjectFields('labtest'));
+assertTrue($savedOrder === ['login', 'subject', 'message', 'custom_dept01'], 'public form fields follow the saved order');
 $customTicket = collectTicket([
     'login' => 'ivan.petrov',
     'subject' => 'Заявка маркетинга',
