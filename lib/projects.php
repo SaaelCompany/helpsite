@@ -367,6 +367,49 @@ function moveProject($projectKey, $direction) {
     return saveProjects($projects) ? '' : 'Не удалось изменить порядок проектов.';
 }
 
+function removeProjectFiles($projectKey) {
+    $projectKey = normalizeProjectKey($projectKey);
+    if (!isValidProjectKey($projectKey)) {
+        return;
+    }
+    $root = realpath(dataDir() . '/projects');
+    $dir = realpath(projectDir($projectKey));
+    if ($root === false || $dir === false || strpos($dir, $root . DIRECTORY_SEPARATOR) !== 0) {
+        return;
+    }
+    foreach (glob($dir . '/*') ?: [] as $file) {
+        if (is_file($file)) {
+            unlink($file);
+        }
+    }
+    @rmdir($dir);
+}
+
+function deleteProject($projectKey) {
+    $projectKey = normalizeProjectKey($projectKey);
+    $projects = loadProjects();
+    $kept = [];
+    $found = false;
+    foreach ($projects as $project) {
+        if ($project['key'] === $projectKey) {
+            $found = true;
+            continue;
+        }
+        $kept[] = $project;
+    }
+    if (!$found) {
+        return 'Проект не найден.';
+    }
+    if (!$kept) {
+        return 'Нельзя удалить последний проект.';
+    }
+    if (!saveProjects($kept)) {
+        return 'Не удалось удалить проект.';
+    }
+    removeProjectFiles($projectKey);
+    return '';
+}
+
 function clearProjectIcon($projectKey) {
     $projectKey = normalizeProjectKey($projectKey);
     $dir = projectDir($projectKey);
