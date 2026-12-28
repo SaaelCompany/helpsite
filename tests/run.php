@@ -289,6 +289,17 @@ flushTicketMailQueue();
 assertTrue(!is_file($stuckFile) && !is_file($stuckFile . '.sending'), 'ticket left mid-send returns to the queue and is sent');
 ticketMailSender(null);
 
+assertTrue(createProject('delete-me', 'Удаляемый проект', 'help-del@example.ru', '@example.ru') === '', 'temporary project can be created before delete');
+assertTrue(is_dir(projectDir('delete-me')), 'temporary project folder exists');
+assertTrue(deleteProject('delete-me') === '', 'project can be deleted');
+assertTrue(findProject('delete-me') === null, 'deleted project is gone');
+assertTrue(!is_dir(projectDir('delete-me')), 'deleted project files are removed');
+assertTrue(findProject('bzso') !== null, 'default project stays after another project is deleted');
+assertTrue(deleteProject('missing-project') === 'Проект не найден.', 'unknown project is not deleted');
+if (count(loadProjects()) === 1) {
+    assertTrue(deleteProject(loadProjects()[0]['key']) === 'Нельзя удалить последний проект.', 'last project cannot be deleted');
+}
+
 if ($failed) {
     fwrite(STDERR, "$failed test(s) failed\n");
     exit(1);

@@ -193,20 +193,52 @@ input[type="checkbox"] {
 .fields-panel .fields-form { margin-top: 14px; padding-top: 0; border-top: 0; }
 .field-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 .field-row {
-    display: grid;
-    grid-template-columns: 140px minmax(0, 1fr) 150px 168px 110px;
-    gap: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 8px 12px;
     padding: 10px;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
 }
+.field-row .check-line,
+.field-row-actions { flex: 0 0 auto; }
+.field-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
 .btn-danger { background: #fee2e2; color: #991b1b; }
-.field-order-actions { display: flex; gap: 6px; }
-.field-order-actions button { margin: 0; padding: 8px 10px; }
+.field-order-actions { display: flex; gap: 6px; align-items: center; }
+.field-order-actions button,
+.field-row .field-delete {
+    width: 82px;
+    height: 42px;
+    margin: 0;
+    padding: 0 10px;
+}
+.field-row .field-delete { width: 132px; }
+.field-lock-note {
+    display: flex;
+    align-items: center;
+    width: 132px;
+    min-height: 42px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
 .field-row input, .field-row textarea, .field-row select { margin: 0; }
-.field-row textarea { grid-column: 1 / -1; }
+.field-row input[aria-label="Название поля"] {
+    flex: 1 1 220px;
+    width: auto;
+    min-width: 180px;
+    height: 42px;
+}
+.field-row textarea { flex: 1 0 100%; }
 .field-row .check-line { margin: 0; }
+.project-delete { margin-top: 12px; }
 .project-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .project-icon { width: 44px; height: 44px; border-radius: 12px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; }
 .project-icon-empty { display: flex; align-items: center; justify-content: center; font-weight: 700; color: #0047BB; }
@@ -232,7 +264,7 @@ input[type="checkbox"] {
     .admin-shell { flex-direction: column; }
     .admin-nav { width: 100%; }
     .designer { grid-template-columns: 1fr; }
-    .field-row { grid-template-columns: 1fr; }
+    .field-row input[aria-label="Название поля"] { flex-basis: 100%; width: 100%; }
     .qr-pick-head { display: none; }
     .qr-pick-row { grid-template-columns: 22px 36px minmax(0, 1fr); }
     .qr-pick-row .qr-extra { display: none; }

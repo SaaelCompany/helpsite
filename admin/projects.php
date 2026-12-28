@@ -44,6 +44,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($error === '') {
             $ok = 'Проект сохранён.';
         }
+    } elseif ($action === 'delete') {
+        $error = deleteProject($_POST['key'] ?? '');
+        if ($error === '') {
+            header('Location: projects.php?deleted=1');
+            exit;
+        }
     } elseif ($action === 'move') {
         $error = moveProject($_POST['key'] ?? '', $_POST['direction'] ?? '');
         if ($error === '') {
@@ -66,6 +72,9 @@ $projects = loadProjects();
 $openFields = normalizeProjectKey($_GET['open'] ?? '');
 if ($ok === '' && isset($_GET['saved'])) {
     $ok = 'Поля сохранены.';
+}
+if ($ok === '' && isset($_GET['deleted'])) {
+    $ok = 'Проект удалён.';
 }
 adminHeader('Проекты', 'projects');
 ?>
@@ -141,6 +150,16 @@ adminHeader('Проекты', 'projects');
             <?php endif; ?>
         </div>
     </form>
+    <?php if (count($projects) > 1): ?>
+        <form method="post" class="project-delete" onsubmit="return confirm(<?= h(json_encode('Удалить проект «' . $project['name'] . '»? Справочник и QR этого проекта тоже будут удалены.', JSON_UNESCAPED_UNICODE)) ?>);">
+            <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="key" value="<?= h($project['key']) ?>">
+            <button type="submit" class="btn-danger">Удалить проект</button>
+        </form>
+    <?php else: ?>
+        <p class="muted field-note">Последний проект удалить нельзя.</p>
+    <?php endif; ?>
     <details class="fields-panel" id="fields-<?= h($project['key']) ?>" <?= $openFields === $project['key'] ? 'open' : '' ?>>
         <summary>Поля заявки · <?= count($fields) ?></summary>
         <?php if (isset($_GET['saved']) && $openFields === $project['key']): ?>
@@ -168,16 +187,18 @@ adminHeader('Проекты', 'projects');
                             <input type="checkbox" name="field_required[<?= h($field['id']) ?>]" value="1" <?= !empty($field['required']) ? 'checked' : '' ?> <?= !empty($field['locked']) ? 'disabled' : '' ?>>
                             Обязательное
                         </label>
-                        <span class="field-order-actions">
-                            <button type="button" class="btn-secondary field-up">Выше</button>
-                            <button type="button" class="btn-secondary field-down">Ниже</button>
+                        <span class="field-row-actions">
+                            <span class="field-order-actions">
+                                <button type="button" class="btn-secondary field-up">Выше</button>
+                                <button type="button" class="btn-secondary field-down">Ниже</button>
+                            </span>
+                            <?php if (!empty($field['locked'])): ?>
+                                <input type="hidden" name="field_required[<?= h($field['id']) ?>]" value="1">
+                                <span class="field-lock-note">Всегда включено</span>
+                            <?php else: ?>
+                                <button type="button" class="btn-danger field-delete">Удалить</button>
+                            <?php endif; ?>
                         </span>
-                        <?php if (!empty($field['locked'])): ?>
-                            <input type="hidden" name="field_required[<?= h($field['id']) ?>]" value="1">
-                            <span class="muted">Обязательное поле</span>
-                        <?php else: ?>
-                            <button type="button" class="btn-danger field-delete">Удалить</button>
-                        <?php endif; ?>
                         <?php if ($field['kind'] === 'select'): ?>
                             <textarea name="field_options[]" rows="3" placeholder="Каждый вариант с новой строки"><?= h(implode("\n", $field['options'])) ?></textarea>
                         <?php else: ?>
