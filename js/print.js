@@ -28,12 +28,14 @@
     }
 
     function renderLabel(asset) {
+        const slot = document.createElement('div');
+        slot.className = 'label-slot';
+        slot.style.setProperty('--label-w', config.layout.width + 'mm');
+        slot.style.setProperty('--label-h', config.layout.height + 'mm');
         const wrap = document.createElement('div');
-        wrap.className = 'label-sheet label-sheet-preview';
+        wrap.className = 'label-sheet';
         wrap.style.width = config.layout.width + 'mm';
         wrap.style.height = config.layout.height + 'mm';
-        wrap.style.marginRight = 'calc(' + config.layout.width + 'mm * -0.22)';
-        wrap.style.marginBottom = 'calc(' + config.layout.height + 'mm * -0.22)';
         const sheet = document.createElement('div');
         sheet.className = 'sheet';
         sheet.style.boxShadow = 'none';
@@ -42,7 +44,8 @@
             ticketUrl: config.siteUrl.replace(/\/$/, '') + '/form.html?project=' + encodeURIComponent(config.projectKey) + '&key=' + encodeURIComponent(asset.key),
             logoUrl: config.logoUrl || ''
         });
-        return wrap;
+        slot.appendChild(wrap);
+        return slot;
     }
 
     async function fetchJson(url, options) {
