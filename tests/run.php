@@ -299,6 +299,11 @@ assertTrue(deleteProject('missing-project') === 'Проект не найден.
 if (count(loadProjects()) === 1) {
     assertTrue(deleteProject(loadProjects()[0]['key']) === 'Нельзя удалить последний проект.', 'last project cannot be deleted');
 }
+$printJs = (string)file_get_contents(dirname(__DIR__) . '/js/print.js');
+$printCss = (string)file_get_contents(dirname(__DIR__) . '/css/admin.css');
+assertTrue(strpos($printJs, 'marginBottom') === false && strpos($printJs, 'label-slot') !== false, 'print labels keep a separate slot for the real sticker size');
+assertTrue(strpos($printCss, 'width: var(--label-w) !important') !== false, 'print layout uses the full sticker size');
+assertTrue(strpos($printCss, 'margin-bottom: calc(54mm') === false, 'print layout does not pull stickers over each other');
 
 if ($failed) {
     fwrite(STDERR, "$failed test(s) failed\n");
