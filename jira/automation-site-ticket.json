@@ -4,7 +4,7 @@
     {
       "name": "Заявка с сайта: разобрать письмо",
       "state": "DISABLED",
-      "description": "Разбирает письмо сайта поддержки и заполняет поля заявки RMO по номерам customfield_.",
+      "description": "Разбирает письмо сайта поддержки, заполняет поля заявки RMO и оставляет в описании только сообщение.",
       "canOtherRuleTrigger": false,
       "notifyOnError": "FIRSTERROR",
       "trigger": {
@@ -144,12 +144,6 @@
                 "fieldType": "summary",
                 "type": "SET",
                 "value": "{{issue.description.substringBefore(\"Сообщение:\").match(\"(?m)^[> \\t]*Тема:[ \\t]*([^\\r\\n]+)\").trim()}}"
-              },
-              {
-                "fieldId": "description",
-                "fieldType": "description",
-                "type": "SET",
-                "value": "{{issue.description.substringAfter(\"Сообщение:\").replaceAll(\"(?m)^> ?\", \"\").trim()}}\n\n{{issue.description.substringBefore(\"Сообщение:\").replaceAll(\"(?m)^> ?\", \"\").trim()}}"
               }
             ],
             "advancedFields": null,
@@ -957,6 +951,31 @@
           ],
           "conditions": [],
           "id": "232",
+          "parentId": null,
+          "conditionParentId": null,
+          "optimisedIds": [],
+          "newComponent": false
+        },
+        {
+          "component": "ACTION",
+          "schemaVersion": 6,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "fieldId": "description",
+                "fieldType": "description",
+                "type": "SET",
+                "value": "{{issue.description.substringAfter(\"Сообщение:\").replaceAll(\"(?m)^> ?\", \"\").trim()}}"
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": [],
+          "id": "109",
           "parentId": null,
           "conditionParentId": null,
           "optimisedIds": [],

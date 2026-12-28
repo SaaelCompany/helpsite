@@ -330,6 +330,13 @@ assertTrue(strpos($selects['customfield_11611'] ?? '', '.replace("Общекли
 assertTrue(count($advanced) === 1, 'only the AssetHub field keeps additional JSON');
 $assetAdvanced = json_decode($advanced[0] ?? '', true);
 assertTrue(($assetAdvanced['fields']['customfield_12201'] ?? '') !== '', 'asset key is still written if Automation skips the AssetHub field type');
+$descriptionWrites = array_values(array_filter($operations, function ($operation) {
+    return ($operation['fieldId'] ?? '') === 'description';
+}));
+assertTrue(count($descriptionWrites) === 1, 'description is rewritten only after the fields are filled');
+assertTrue(($descriptionWrites[0]['value'] ?? '') === '{{issue.description.substringAfter("Сообщение:").replaceAll("(?m)^> ?", "").trim()}}', 'description keeps only the ticket message');
+$lastComponent = $rule['components'][count($rule['components']) - 1] ?? [];
+assertTrue(($lastComponent['id'] ?? '') === '109' && (($lastComponent['value']['operations'][0]['fieldId'] ?? '') === 'description'), 'message cleanup is the last automation step');
 assertTrue(count($containers) === 9, 'each RMO field has its own if block');
 foreach ($containers as $container) {
     assertTrue(($container['component'] ?? '') === 'CONDITION', 'if/else container is registered as CONDITION');
@@ -364,6 +371,8 @@ foreach ([$sampleBody, $quotedBody] as $body) {
         preg_match('/(?m)^[> \t]*' . preg_quote($label, '/') . ':[ \t]*([^\r\n]+)/', $head, $found);
         assertTrue(($found[1] ?? '') === $value, 'rule regex reads ' . $label);
     }
+    $message = trim(preg_replace('/(?m)^> ?/', '', substr(strstr($body, 'Сообщение:'), strlen('Сообщение:'))));
+    assertTrue($message === 'Экран пустой', 'description cleanup keeps only the message text');
 }
 
 if ($failed) {
