@@ -420,7 +420,10 @@ $manifest = json_decode((string)file_get_contents(dirname(__DIR__) . '/manifest.
 assertTrue(strpos($indexPage, 'class="scan-corner"') !== false && strpos($indexPage, 'href="scan.html"') !== false, 'project picker keeps a small scanner button');
 assertTrue(strpos($indexPage, 'class="scan-link"') === false, 'project picker does not use the large scanner button');
 assertTrue(strpos($formPage, 'id="scanKeyLink"') !== false && strpos($formPage, 'class="scan-corner"') !== false, 'ticket form can open the site QR scanner');
-assertTrue(strpos($scanPage, 'getUserMedia') !== false || strpos((string)file_get_contents(dirname(__DIR__) . '/js/qr-scan.js'), 'getUserMedia') !== false, 'scanner asks for the phone camera');
+$scanScript = (string)file_get_contents(dirname(__DIR__) . '/js/qr-scan.js');
+assertTrue(strpos($scanScript, 'getUserMedia') !== false, 'scanner asks for the phone camera');
+assertTrue(strpos($scanScript, 'helpsite-camera-allowed') !== false && strpos($scanScript, 'permissions.query') !== false, 'scanner reuses a camera permission that was already granted');
+assertTrue(strpos($scanPage, 'manualKey') === false && strpos($scanPage, 'scanFile') === false && strpos($scanPage, 'Включить камеру') === false, 'scanner page contains only QR scanning');
 assertTrue(is_array($manifest) && ($manifest['display'] ?? '') === 'standalone', 'web app manifest installs the site as a standalone app');
 assertTrue(is_file(dirname(__DIR__) . '/icons/icon-192.png') && is_file(dirname(__DIR__) . '/icons/icon-512.png') && is_file(dirname(__DIR__) . '/icons/apple-touch-icon.png'), 'install icons exist for Android and iPhone');
 assertTrue(strpos((string)file_get_contents(dirname(__DIR__) . '/sw.js'), 'helpsite-shell-v1') !== false, 'service worker is present for home screen install');
