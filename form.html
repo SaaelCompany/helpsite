@@ -312,21 +312,29 @@
         }
         .back-link:hover { background: #e8f1fb; }
         .back-link i { font-size: 14px; }
-        .scan-key {
+        .form-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .form-top .back-link { margin: 0; }
+        .scan-corner {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            min-height: 44px;
-            margin-top: 10px;
-            padding: 10px 14px;
-            border-radius: 14px;
+            flex-shrink: 0;
             background: #eef5ff;
             color: #0047BB;
-            font-weight: 700;
-            font-size: 14px;
+            border: 1px solid #dbe7f5;
             text-decoration: none;
         }
+        .scan-corner[hidden] { display: none; }
+        .scan-corner svg { width: 22px; height: 22px; display: block; }
         @media (max-width: 480px) {
             .asset-meta { grid-template-columns: 1fr; }
         }
@@ -374,7 +382,22 @@
 </head>
 <body>
     <div class="form-container">
-        <a class="back-link" href="index.html"><i class="fas fa-arrow-left"></i> К выбору проектов</a>
+        <div class="form-top">
+            <a class="back-link" href="index.html"><i class="fas fa-arrow-left"></i> К выбору проектов</a>
+            <a class="scan-corner" id="scanKeyLink" href="scan.html" aria-label="Сканировать QR" title="Сканировать QR">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 8V5a1 1 0 0 1 1-1h3"/>
+                    <path d="M16 4h3a1 1 0 0 1 1 1v3"/>
+                    <path d="M20 16v3a1 1 0 0 1-1 1h-3"/>
+                    <path d="M8 20H5a1 1 0 0 1-1-1v-3"/>
+                    <rect x="8" y="8" width="3" height="3"/>
+                    <rect x="13" y="8" width="3" height="3"/>
+                    <rect x="8" y="13" width="3" height="3"/>
+                    <path d="M14 13h2v2h-2z"/>
+                    <path d="M13 16h3"/>
+                </svg>
+            </a>
+        </div>
         <div class="logo">
             <img src="stp.ico" alt="Иконка проекта" class="logo-icon-img" id="projectIcon">
             <div class="logo-text" id="logoText">Клиника <span>«Будь Здоров»</span></div>
@@ -405,7 +428,6 @@
                     <input type="text" id="assetKey" name="key" placeholder="Например: BZSO-10" autocomplete="off">
                 </div>
                 <div class="input-hint">Ключ подставляется из QR-кода. По нему заполняются филиал, кабинет и карточка оборудования</div>
-                <a class="scan-key" id="scanKeyLink" href="scan.html"><i class="fas fa-camera"></i> Сканировать QR</a>
                 <div id="assetError" class="error-message"><i class="fas fa-exclamation-circle"></i> Оборудование с таким ключом не найдено. Заявку всё равно можно отправить</div>
             </div>
 
@@ -669,6 +691,8 @@
                     projectIcon.src = 'stp.ico';
                     logoText.innerHTML = 'Клиника <span>«Будь Здоров»</span>';
                     assetKeyGroup.style.display = 'none';
+                    const idleScan = document.getElementById('scanKeyLink');
+                    if (idleScan) idleScan.hidden = true;
                     applyFields(null);
                     return;
                 }
@@ -680,6 +704,8 @@
                 projectIcon.src = project.icon ? project.icon : 'stp.ico';
                 logoText.textContent = project.name;
                 applyFields(project);
+                const projectScan = document.getElementById('scanKeyLink');
+                if (projectScan) projectScan.hidden = !project.qrEnabled;
                 if (!project.qrEnabled) {
                     assetKeyInput.value = '';
                     clearAsset();
