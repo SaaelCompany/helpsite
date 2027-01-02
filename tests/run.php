@@ -418,6 +418,7 @@ $indexPage = (string)file_get_contents(dirname(__DIR__) . '/index.html');
 $formPage = (string)file_get_contents(dirname(__DIR__) . '/form.html');
 $manifest = json_decode((string)file_get_contents(dirname(__DIR__) . '/manifest.json'), true);
 assertTrue(strpos($indexPage, 'class="scan-corner"') !== false && strpos($indexPage, 'href="scan.html"') !== false, 'project picker keeps a small scanner button');
+assertTrue(strpos($indexPage, 'min-height: 210px') === false && strpos($indexPage, 'project-copy') !== false, 'project cards stay compact');
 assertTrue(strpos($indexPage, 'class="scan-link"') === false, 'project picker does not use the large scanner button');
 assertTrue(strpos($formPage, 'id="scanKeyLink"') !== false && strpos($formPage, 'class="scan-corner"') !== false, 'ticket form can open the site QR scanner');
 $scanScript = (string)file_get_contents(dirname(__DIR__) . '/js/qr-scan.js');
