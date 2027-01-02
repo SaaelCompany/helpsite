@@ -6,7 +6,7 @@
     var deferredPrompt = null;
     var dismissed = false;
     try {
-        dismissed = sessionStorage.getItem('helpsite-install-dismissed') === '1';
+        dismissed = localStorage.getItem('helpsite-install-dismissed') === '1';
     } catch (error) {}
 
     function isStandalone() {
@@ -33,7 +33,7 @@
     window.addEventListener('beforeinstallprompt', function (event) {
         event.preventDefault();
         deferredPrompt = event;
-        showBanner('Установите сайт на телефон, чтобы сканировать QR с главного экрана.', true);
+        showBanner('Можно установить приложение', true);
     });
 
     if (installBtn) {
@@ -50,12 +50,14 @@
     if (dismissBtn) {
         dismissBtn.addEventListener('click', function () {
             dismissed = true;
-            try { sessionStorage.setItem('helpsite-install-dismissed', '1'); } catch (error) {}
+            try { localStorage.setItem('helpsite-install-dismissed', '1'); } catch (error) {}
             if (banner) banner.hidden = true;
         });
     }
 
-    if (isIos() && !isStandalone()) {
-        showBanner('На iPhone нажмите «Поделиться», затем «На экран Домой».', false);
+    if (isIos() && !isStandalone() && !dismissed) {
+        window.setTimeout(function () {
+            showBanner('Установка: Поделиться → На экран Домой', false);
+        }, 1800);
     }
 })();

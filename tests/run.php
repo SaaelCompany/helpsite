@@ -422,11 +422,13 @@ assertTrue(strpos($indexPage, 'class="scan-link"') === false, 'project picker do
 assertTrue(strpos($formPage, 'id="scanKeyLink"') !== false && strpos($formPage, 'class="scan-corner"') !== false, 'ticket form can open the site QR scanner');
 $scanScript = (string)file_get_contents(dirname(__DIR__) . '/js/qr-scan.js');
 assertTrue(strpos($scanScript, 'getUserMedia') !== false, 'scanner asks for the phone camera');
-assertTrue(strpos($scanScript, 'helpsite-camera-allowed') !== false && strpos($scanScript, 'permissions.query') !== false, 'scanner reuses a camera permission that was already granted');
+assertTrue(strpos($scanScript, 'helpsite-camera-allowed') !== false && strpos($scanScript, 'pointerdown') !== false, 'scanner restarts the camera from a tap after permission was already granted');
 assertTrue(strpos($scanPage, 'manualKey') === false && strpos($scanPage, 'scanFile') === false && strpos($scanPage, 'Включить камеру') === false, 'scanner page contains only QR scanning');
+$pwaScript = (string)file_get_contents(dirname(__DIR__) . '/js/pwa.js');
+assertTrue(strpos($indexPage, 'position: fixed') !== false && strpos($pwaScript, 'helpsite-install-dismissed') !== false && strpos($pwaScript, 'localStorage') !== false, 'install offer is a quiet dismissible notice');
 assertTrue(is_array($manifest) && ($manifest['display'] ?? '') === 'standalone', 'web app manifest installs the site as a standalone app');
 assertTrue(is_file(dirname(__DIR__) . '/icons/icon-192.png') && is_file(dirname(__DIR__) . '/icons/icon-512.png') && is_file(dirname(__DIR__) . '/icons/apple-touch-icon.png'), 'install icons exist for Android and iPhone');
-assertTrue(strpos((string)file_get_contents(dirname(__DIR__) . '/sw.js'), 'helpsite-shell-v1') !== false, 'service worker is present for home screen install');
+assertTrue(strpos((string)file_get_contents(dirname(__DIR__) . '/sw.js'), 'helpsite-shell-v2') !== false, 'service worker is present for home screen install');
 $qrTargetTest = [];
 exec('node ' . escapeshellarg(dirname(__DIR__) . '/tests/qr-target.test.js'), $qrTargetTest, $qrTargetStatus);
 assertTrue($qrTargetStatus === 0 && implode('', $qrTargetTest) === 'ok', 'scanned QR opens the ticket form');
