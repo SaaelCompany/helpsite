@@ -1,4 +1,4 @@
-var CACHE = 'helpsite-shell-v1';
+var CACHE = 'helpsite-shell-v2';
 var SHELL = [
     './index.html',
     './form.html',

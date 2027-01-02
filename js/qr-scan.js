@@ -1,4 +1,5 @@
 (function () {
+    var stage = document.getElementById('scanStage');
     var video = document.getElementById('scanVideo');
     var canvas = document.getElementById('scanCanvas');
     var status = document.getElementById('scanStatus');
@@ -8,8 +9,16 @@
     var detector = null;
     var busy = false;
     var starting = false;
+    var gestureStart = false;
+    var hintTimer = null;
     var preferredProject = new URLSearchParams(window.location.search).get('project') || '';
     var cameraKey = 'helpsite-camera-allowed';
+
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.muted = true;
+    video.autoplay = true;
+    video.playsInline = true;
 
     function setStatus(text, kind) {
         status.textContent = text || '';
@@ -20,13 +29,9 @@
         try { localStorage.setItem(cameraKey, '1'); } catch (error) {}
     }
 
-    function cameraWasAllowed() {
-        try { return localStorage.getItem(cameraKey) === '1'; } catch (error) { return false; }
-    }
-
     function showTap(text) {
         tap.hidden = false;
-        tap.textContent = text;
+        tap.textContent = text || 'Нажмите на экран, чтобы включить камеру';
     }
 
     function hideTap() {
@@ -53,6 +58,10 @@
         if (timer) {
             clearTimeout(timer);
             timer = null;
+        }
+        if (hintTimer) {
+            clearTimeout(hintTimer);
+            hintTimer = null;
         }
         if (stream) {
             stream.getTracks().forEach(function (track) { track.stop(); });
@@ -98,84 +107,88 @@
         timer = setTimeout(readFrame, 180);
     }
 
-    async function cameraPermission() {
-        if (!navigator.permissions || !navigator.permissions.query) {
-            return cameraWasAllowed() ? 'granted' : 'prompt';
+    function requestStream() {
+        var attempts = [
+            { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+            { audio: false, video: { facingMode: 'environment' } },
+            { audio: false, video: true }
+        ];
+        function next(index) {
+            return navigator.mediaDevices.getUserMedia(attempts[index]).catch(function (error) {
+                var retry = error && (error.name === 'OverconstrainedError' || error.name === 'ConstraintNotSatisfiedError' || error.name === 'NotFoundError' || error.name === 'NotReadableError');
+                if (retry && index + 1 < attempts.length) return next(index + 1);
+                throw error;
+            });
         }
-        try {
-            var result = await navigator.permissions.query({ name: 'camera' });
-            return result.state;
-        } catch (error) {
-            return cameraWasAllowed() ? 'granted' : 'prompt';
-        }
+        return next(0);
     }
 
-    async function startCamera(fromTap) {
-        if (starting || stream) return;
+    function startCamera(fromGesture) {
+        if (stream) return;
+        if (starting && (!fromGesture || gestureStart)) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             setStatus('Этот браузер не даёт доступ к камере.', 'error');
             return;
         }
         starting = true;
-        hideTap();
+        gestureStart = !!fromGesture;
         setStatus('');
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({
-                audio: false,
-                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
-            });
-        } catch (error) {
+        var request = requestStream();
+        request.then(function (mediaStream) {
+            if (stream) {
+                mediaStream.getTracks().forEach(function (track) { track.stop(); });
+                return;
+            }
+            stream = mediaStream;
+            rememberCamera();
+            video.srcObject = stream;
+            var play = video.play();
+            if (play && play.catch) play.catch(function () {});
+            if (window.BarcodeDetector) {
+                try {
+                    detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                } catch (error) {
+                    detector = null;
+                }
+            }
             starting = false;
-            stream = null;
-            var denied = error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError');
-            if (denied && !fromTap) {
-                showTap('Нажмите, чтобы включить камеру');
+            gestureStart = false;
+            hideTap();
+            setStatus('');
+            readFrame();
+        }).catch(function (error) {
+            if (stream) return;
+            starting = false;
+            gestureStart = false;
+            var denied = error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError' || error.name === 'SecurityError');
+            if (!fromGesture) {
+                showTap('Нажмите на экран, чтобы включить камеру');
                 setStatus('');
                 return;
             }
             setStatus(denied ? 'Доступ к камере не выдан.' : 'Камера недоступна.', 'error');
-            if (denied) showTap('Нажмите, чтобы включить камеру');
-            return;
-        }
-        rememberCamera();
-        video.srcObject = stream;
-        try {
-            await video.play();
-        } catch (error) {}
-        if (window.BarcodeDetector) {
-            try {
-                detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-            } catch (error) {
-                detector = null;
-            }
-        }
-        starting = false;
-        setStatus('');
-        readFrame();
+            showTap('Нажмите на экран, чтобы включить камеру');
+        });
     }
 
-    tap.addEventListener('click', function () {
+    function onGesture(event) {
+        if (stream) return;
+        if (event.target && event.target.closest && event.target.closest('.back')) return;
         startCamera(true);
-    });
+    }
+
+    stage.addEventListener('pointerdown', onGesture);
 
     window.addEventListener('pagehide', stopCamera);
-    window.addEventListener('pageshow', function () {
-        if (!stream) bootCamera();
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted || !stream) startCamera(false);
+    });
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && !stream) startCamera(false);
     });
 
-    async function bootCamera() {
-        var permission = await cameraPermission();
-        if (permission === 'denied') {
-            setStatus('Доступ к камере не выдан.', 'error');
-            showTap('Нажмите, чтобы включить камеру');
-            return;
-        }
-        if (permission === 'granted' || cameraWasAllowed()) {
-            startCamera(false);
-            return;
-        }
-        startCamera(false);
-    }
-
-    bootCamera();
+    startCamera(false);
+    hintTimer = setTimeout(function () {
+        if (!stream) showTap('Нажмите на экран, чтобы включить камеру');
+    }, 400);
 })();
