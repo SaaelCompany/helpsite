@@ -2,10 +2,16 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes, viewport-fit=cover">
     <meta name="format-detection" content="telephone=no">
+    <meta name="theme-color" content="#0047BB">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Поддержка">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Техническая поддержка | Будь Здоров</title>
     <link rel="icon" href="stp.ico">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,7 +27,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: clamp(12px, 3vw, 24px);
+            padding: calc(clamp(12px, 3vw, 24px) + env(safe-area-inset-top)) calc(clamp(12px, 3vw, 24px) + env(safe-area-inset-right)) calc(clamp(12px, 3vw, 24px) + env(safe-area-inset-bottom)) calc(clamp(12px, 3vw, 24px) + env(safe-area-inset-left));
             background: linear-gradient(145deg, #f0f5fc 0%, #ffffff 100%);
             position: relative;
             overflow-x: hidden;
@@ -306,6 +312,21 @@
         }
         .back-link:hover { background: #e8f1fb; }
         .back-link i { font-size: 14px; }
+        .scan-key {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            margin-top: 10px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: #eef5ff;
+            color: #0047BB;
+            font-weight: 700;
+            font-size: 14px;
+            text-decoration: none;
+        }
         @media (max-width: 480px) {
             .asset-meta { grid-template-columns: 1fr; }
         }
@@ -384,6 +405,7 @@
                     <input type="text" id="assetKey" name="key" placeholder="Например: BZSO-10" autocomplete="off">
                 </div>
                 <div class="input-hint">Ключ подставляется из QR-кода. По нему заполняются филиал, кабинет и карточка оборудования</div>
+                <a class="scan-key" id="scanKeyLink" href="scan.html"><i class="fas fa-camera"></i> Сканировать QR</a>
                 <div id="assetError" class="error-message"><i class="fas fa-exclamation-circle"></i> Оборудование с таким ключом не найдено. Заявку всё равно можно отправить</div>
             </div>
 
@@ -1005,7 +1027,12 @@
             }
 
             bootForm();
+            const scanKeyLink = document.getElementById('scanKeyLink');
+            if (scanKeyLink && queryProject()) {
+                scanKeyLink.href = 'scan.html?project=' + encodeURIComponent(queryProject());
+            }
         })();
     </script>
+    <script src="js/pwa.js"></script>
 </body>
 </html>

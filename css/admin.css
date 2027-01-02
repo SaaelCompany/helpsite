@@ -270,8 +270,12 @@ input[type="checkbox"] {
 .logo-preview { min-height: 48px; color: #64748b; }
 .logo-preview img { max-width: 180px; max-height: 72px; object-fit: contain; }
 @media (max-width: 900px) {
+    .auth-card { width: min(420px, 100%); }
     .admin-shell { flex-direction: column; }
-    .admin-nav { width: 100%; }
+    .admin-nav { width: 100%; padding: 16px; }
+    .admin-nav nav { flex-direction: row; flex-wrap: wrap; }
+    .admin-main { padding: 18px 14px 28px; }
+    .admin-main h1 { font-size: 24px; }
     .designer { grid-template-columns: 1fr; }
     .field-row input[aria-label="Название поля"] { flex-basis: 100%; width: 100%; }
     .qr-pick-head { display: none; }

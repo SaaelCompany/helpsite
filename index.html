@@ -2,9 +2,15 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0047BB">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Поддержка">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Выбор проекта | Будь Здоров</title>
     <link rel="icon" href="stp.ico">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,7 +27,7 @@
         .page {
             width: min(1080px, calc(100% - 32px));
             margin: 0 auto;
-            padding: 36px 0 48px;
+            padding: calc(28px + env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));
         }
         .hero {
             display: flex;
@@ -132,14 +138,64 @@
             font-size: 13px;
         }
         .foot a { color: #0047BB; text-decoration: none; }
+        .scan-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            margin-top: 18px;
+            padding: 12px 18px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #0047BB, #0097D2);
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .install-banner {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: #fff;
+            border: 1px solid rgba(0, 71, 187, 0.12);
+            box-shadow: 0 12px 28px -24px rgba(15, 23, 42, 0.5);
+        }
+        .install-banner[hidden] { display: none; }
+        .install-banner p { color: #334155; font-size: 14px; line-height: 1.4; }
+        .install-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .install-actions button {
+            min-height: 40px;
+            border: 0;
+            border-radius: 12px;
+            padding: 8px 12px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        #installApp { background: #0047BB; color: #fff; }
+        #installDismiss { background: #f1f5f9; color: #334155; }
         @media (max-width: 640px) {
             .hero { display: block; }
-            .page { padding-top: 24px; }
+            .page { width: min(1080px, calc(100% - 24px)); }
+            .scan-link { width: 100%; }
+            .install-banner { flex-direction: column; align-items: stretch; }
+            .project-card { min-height: 0; }
+            .project-card:hover { transform: none; }
         }
     </style>
 </head>
 <body>
     <main class="page">
+        <div id="installBanner" class="install-banner" hidden>
+            <p id="installHint">Установите сайт на телефон, чтобы открывать его как приложение.</p>
+            <div class="install-actions">
+                <button type="button" id="installApp" hidden>Установить</button>
+                <button type="button" id="installDismiss">Закрыть</button>
+            </div>
+        </div>
         <div class="hero">
             <div>
                 <div class="brand">
@@ -147,7 +203,8 @@
                     <span>Клиника <em>«Будь Здоров»</em></span>
                 </div>
                 <h1>Выберите проект</h1>
-                <p class="lead">Откройте нужное направление и оставьте заявку. Если на оборудовании есть QR-код, его можно отсканировать сразу.</p>
+                <p class="lead">Откройте нужное направление и оставьте заявку. Если на оборудовании есть QR-код, его можно отсканировать прямо на сайте.</p>
+                <a class="scan-link" href="scan.html">Сканировать QR</a>
             </div>
         </div>
         <div id="projectGrid" class="grid" aria-live="polite">
@@ -198,5 +255,6 @@
                 });
         })();
     </script>
+    <script src="js/pwa.js"></script>
 </body>
 </html>

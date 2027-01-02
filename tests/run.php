@@ -413,6 +413,20 @@ foreach ([$sampleBody, $quotedBody] as $body) {
     assertTrue($message === 'Экран пустой', 'description cleanup keeps only the message text');
 }
 
+$scanPage = (string)file_get_contents(dirname(__DIR__) . '/scan.html');
+$indexPage = (string)file_get_contents(dirname(__DIR__) . '/index.html');
+$formPage = (string)file_get_contents(dirname(__DIR__) . '/form.html');
+$manifest = json_decode((string)file_get_contents(dirname(__DIR__) . '/manifest.json'), true);
+assertTrue(strpos($indexPage, 'href="scan.html"') !== false, 'project picker links to the site QR scanner');
+assertTrue(strpos($formPage, 'id="scanKeyLink"') !== false, 'ticket form can open the site QR scanner');
+assertTrue(strpos($scanPage, 'getUserMedia') !== false || strpos((string)file_get_contents(dirname(__DIR__) . '/js/qr-scan.js'), 'getUserMedia') !== false, 'scanner asks for the phone camera');
+assertTrue(is_array($manifest) && ($manifest['display'] ?? '') === 'standalone', 'web app manifest installs the site as a standalone app');
+assertTrue(is_file(dirname(__DIR__) . '/icons/icon-192.png') && is_file(dirname(__DIR__) . '/icons/icon-512.png') && is_file(dirname(__DIR__) . '/icons/apple-touch-icon.png'), 'install icons exist for Android and iPhone');
+assertTrue(strpos((string)file_get_contents(dirname(__DIR__) . '/sw.js'), 'helpsite-shell-v1') !== false, 'service worker is present for home screen install');
+$qrTargetTest = [];
+exec('node ' . escapeshellarg(dirname(__DIR__) . '/tests/qr-target.test.js'), $qrTargetTest, $qrTargetStatus);
+assertTrue($qrTargetStatus === 0 && implode('', $qrTargetTest) === 'ok', 'scanned QR opens the ticket form');
+
 if ($failed) {
     fwrite(STDERR, "$failed test(s) failed\n");
     exit(1);

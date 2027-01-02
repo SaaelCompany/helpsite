@@ -2,3 +2,7 @@ RewriteEngine On
 RewriteRule ^storage(/|$) - [F,L]
 RewriteRule ^data(/|$) - [F,L]
 RewriteRule ^logs(/|$) - [F,L]
+
+<IfModule mod_headers.c>
+    Header set Permissions-Policy "camera=(self)"
+</IfModule>
