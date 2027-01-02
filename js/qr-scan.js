@@ -123,11 +123,16 @@
         return next(0);
     }
 
+    function cameraWasAllowed() {
+        try { return localStorage.getItem(cameraKey) === '1'; } catch (error) { return false; }
+    }
+
     function startCamera(fromGesture) {
         if (stream) return;
         if (starting && (!fromGesture || gestureStart)) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             setStatus('Этот браузер не даёт доступ к камере.', 'error');
+            showTap('Нажмите на экран, чтобы включить камеру');
             return;
         }
         starting = true;
@@ -177,18 +182,23 @@
         startCamera(true);
     }
 
-    stage.addEventListener('pointerdown', onGesture);
+    stage.addEventListener('click', onGesture);
+    stage.addEventListener('touchend', onGesture);
 
     window.addEventListener('pagehide', stopCamera);
     window.addEventListener('pageshow', function (event) {
-        if (event.persisted || !stream) startCamera(false);
+        if ((event.persisted || !stream) && cameraWasAllowed()) startCamera(false);
     });
     document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible' && !stream) startCamera(false);
+        if (document.visibilityState === 'visible' && !stream && cameraWasAllowed()) startCamera(false);
     });
 
-    startCamera(false);
-    hintTimer = setTimeout(function () {
-        if (!stream) showTap('Нажмите на экран, чтобы включить камеру');
-    }, 400);
+    if (cameraWasAllowed()) {
+        startCamera(false);
+        hintTimer = setTimeout(function () {
+            if (!stream) showTap('Нажмите на экран, чтобы включить камеру');
+        }, 400);
+    } else {
+        showTap('Нажмите на экран, чтобы разрешить камеру');
+    }
 })();
