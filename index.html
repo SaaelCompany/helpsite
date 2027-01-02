@@ -2,9 +2,15 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0047BB">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Поддержка">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Выбор проекта | Будь Здоров</title>
     <link rel="icon" href="stp.ico">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,7 +27,7 @@
         .page {
             width: min(1080px, calc(100% - 32px));
             margin: 0 auto;
-            padding: 36px 0 48px;
+            padding: calc(28px + env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));
         }
         .hero {
             display: flex;
@@ -30,12 +36,35 @@
             align-items: flex-end;
             margin-bottom: 28px;
         }
+        .hero > div { width: 100%; }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
         .brand {
             display: flex;
             align-items: center;
             gap: 12px;
-            margin-bottom: 18px;
+            min-width: 0;
         }
+        .scan-corner {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: #fff;
+            color: #0047BB;
+            border: 1px solid rgba(0, 71, 187, 0.14);
+            box-shadow: 0 8px 18px -14px rgba(0, 71, 187, 0.8);
+            text-decoration: none;
+        }
+        .scan-corner svg { width: 22px; height: 22px; display: block; }
         .brand img {
             width: 46px;
             height: 46px;
@@ -132,22 +161,73 @@
             font-size: 13px;
         }
         .foot a { color: #0047BB; text-decoration: none; }
+        .install-banner {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: #fff;
+            border: 1px solid rgba(0, 71, 187, 0.12);
+            box-shadow: 0 12px 28px -24px rgba(15, 23, 42, 0.5);
+        }
+        .install-banner[hidden] { display: none; }
+        .install-banner p { color: #334155; font-size: 14px; line-height: 1.4; }
+        .install-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .install-actions button {
+            min-height: 40px;
+            border: 0;
+            border-radius: 12px;
+            padding: 8px 12px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        #installApp { background: #0047BB; color: #fff; }
+        #installDismiss { background: #f1f5f9; color: #334155; }
         @media (max-width: 640px) {
             .hero { display: block; }
-            .page { padding-top: 24px; }
+            .page { width: min(1080px, calc(100% - 24px)); }
+            .install-banner { flex-direction: column; align-items: stretch; }
+            .project-card { min-height: 0; }
+            .project-card:hover { transform: none; }
         }
     </style>
 </head>
 <body>
     <main class="page">
+        <div id="installBanner" class="install-banner" hidden>
+            <p id="installHint">Установите сайт на телефон, чтобы открывать его как приложение.</p>
+            <div class="install-actions">
+                <button type="button" id="installApp" hidden>Установить</button>
+                <button type="button" id="installDismiss">Закрыть</button>
+            </div>
+        </div>
         <div class="hero">
             <div>
-                <div class="brand">
-                    <img src="stp.ico" alt="">
-                    <span>Клиника <em>«Будь Здоров»</em></span>
+                <div class="topbar">
+                    <div class="brand">
+                        <img src="stp.ico" alt="">
+                        <span>Клиника <em>«Будь Здоров»</em></span>
+                    </div>
+                    <a class="scan-corner" href="scan.html" aria-label="Сканировать QR" title="Сканировать QR">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 8V5a1 1 0 0 1 1-1h3"/>
+                            <path d="M16 4h3a1 1 0 0 1 1 1v3"/>
+                            <path d="M20 16v3a1 1 0 0 1-1 1h-3"/>
+                            <path d="M8 20H5a1 1 0 0 1-1-1v-3"/>
+                            <rect x="8" y="8" width="3" height="3"/>
+                            <rect x="13" y="8" width="3" height="3"/>
+                            <rect x="8" y="13" width="3" height="3"/>
+                            <path d="M14 13h2v2h-2z"/>
+                            <path d="M13 16h3"/>
+                        </svg>
+                    </a>
                 </div>
                 <h1>Выберите проект</h1>
-                <p class="lead">Откройте нужное направление и оставьте заявку. Если на оборудовании есть QR-код, его можно отсканировать сразу.</p>
+                <p class="lead">Откройте нужное направление и оставьте заявку. Если на оборудовании есть QR-код, его можно отсканировать прямо на сайте.</p>
             </div>
         </div>
         <div id="projectGrid" class="grid" aria-live="polite">
@@ -198,5 +278,6 @@
                 });
         })();
     </script>
+    <script src="js/pwa.js"></script>
 </body>
 </html>

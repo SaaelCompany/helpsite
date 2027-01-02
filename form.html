@@ -2,10 +2,16 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes, viewport-fit=cover">
     <meta name="format-detection" content="telephone=no">
+    <meta name="theme-color" content="#0047BB">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Поддержка">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Техническая поддержка | Будь Здоров</title>
     <link rel="icon" href="stp.ico">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,7 +27,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: clamp(12px, 3vw, 24px);
+            padding: calc(clamp(12px, 3vw, 24px) + env(safe-area-inset-top)) calc(clamp(12px, 3vw, 24px) + env(safe-area-inset-right)) calc(clamp(12px, 3vw, 24px) + env(safe-area-inset-bottom)) calc(clamp(12px, 3vw, 24px) + env(safe-area-inset-left));
             background: linear-gradient(145deg, #f0f5fc 0%, #ffffff 100%);
             position: relative;
             overflow-x: hidden;
@@ -306,6 +312,29 @@
         }
         .back-link:hover { background: #e8f1fb; }
         .back-link i { font-size: 14px; }
+        .form-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .form-top .back-link { margin: 0; }
+        .scan-corner {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: #eef5ff;
+            color: #0047BB;
+            border: 1px solid #dbe7f5;
+            text-decoration: none;
+        }
+        .scan-corner[hidden] { display: none; }
+        .scan-corner svg { width: 22px; height: 22px; display: block; }
         @media (max-width: 480px) {
             .asset-meta { grid-template-columns: 1fr; }
         }
@@ -353,7 +382,22 @@
 </head>
 <body>
     <div class="form-container">
-        <a class="back-link" href="index.html"><i class="fas fa-arrow-left"></i> К выбору проектов</a>
+        <div class="form-top">
+            <a class="back-link" href="index.html"><i class="fas fa-arrow-left"></i> К выбору проектов</a>
+            <a class="scan-corner" id="scanKeyLink" href="scan.html" aria-label="Сканировать QR" title="Сканировать QR">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 8V5a1 1 0 0 1 1-1h3"/>
+                    <path d="M16 4h3a1 1 0 0 1 1 1v3"/>
+                    <path d="M20 16v3a1 1 0 0 1-1 1h-3"/>
+                    <path d="M8 20H5a1 1 0 0 1-1-1v-3"/>
+                    <rect x="8" y="8" width="3" height="3"/>
+                    <rect x="13" y="8" width="3" height="3"/>
+                    <rect x="8" y="13" width="3" height="3"/>
+                    <path d="M14 13h2v2h-2z"/>
+                    <path d="M13 16h3"/>
+                </svg>
+            </a>
+        </div>
         <div class="logo">
             <img src="stp.ico" alt="Иконка проекта" class="logo-icon-img" id="projectIcon">
             <div class="logo-text" id="logoText">Клиника <span>«Будь Здоров»</span></div>
@@ -647,6 +691,8 @@
                     projectIcon.src = 'stp.ico';
                     logoText.innerHTML = 'Клиника <span>«Будь Здоров»</span>';
                     assetKeyGroup.style.display = 'none';
+                    const idleScan = document.getElementById('scanKeyLink');
+                    if (idleScan) idleScan.hidden = true;
                     applyFields(null);
                     return;
                 }
@@ -658,6 +704,8 @@
                 projectIcon.src = project.icon ? project.icon : 'stp.ico';
                 logoText.textContent = project.name;
                 applyFields(project);
+                const projectScan = document.getElementById('scanKeyLink');
+                if (projectScan) projectScan.hidden = !project.qrEnabled;
                 if (!project.qrEnabled) {
                     assetKeyInput.value = '';
                     clearAsset();
@@ -1005,7 +1053,12 @@
             }
 
             bootForm();
+            const scanKeyLink = document.getElementById('scanKeyLink');
+            if (scanKeyLink && queryProject()) {
+                scanKeyLink.href = 'scan.html?project=' + encodeURIComponent(queryProject());
+            }
         })();
     </script>
+    <script src="js/pwa.js"></script>
 </body>
 </html>
