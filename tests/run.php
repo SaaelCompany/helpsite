@@ -425,6 +425,7 @@ $scanScript = (string)file_get_contents(dirname(__DIR__) . '/js/qr-scan.js');
 assertTrue(strpos($scanScript, 'getUserMedia') !== false, 'scanner asks for the phone camera');
 assertTrue(strpos($scanScript, 'helpsite-camera-allowed') !== false && strpos($scanScript, "addEventListener('click', onGesture)") !== false && strpos($scanScript, 'разрешить камеру') !== false, 'scanner asks for camera permission from a tap and reuses it later');
 assertTrue(strpos($scanPage, 'manualKey') === false && strpos($scanPage, 'scanFile') === false && strpos($scanPage, 'Включить камеру') === false, 'scanner page contains only QR scanning');
+assertTrue(strpos($scanPage, 'top: calc(46% + min(34vw, 140px) + 18px)') !== false, 'camera permission label sits below the scan frame');
 $pwaScript = (string)file_get_contents(dirname(__DIR__) . '/js/pwa.js');
 assertTrue(strpos($indexPage, 'position: fixed') !== false && strpos($pwaScript, 'helpsite-install-dismissed') !== false && strpos($pwaScript, 'localStorage') !== false, 'install offer is a quiet dismissible notice');
 assertTrue(is_array($manifest) && ($manifest['display'] ?? '') === 'standalone', 'web app manifest installs the site as a standalone app');
