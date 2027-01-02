@@ -2,26 +2,41 @@
     var video = document.getElementById('scanVideo');
     var canvas = document.getElementById('scanCanvas');
     var status = document.getElementById('scanStatus');
-    var startBtn = document.getElementById('scanStart');
-    var stopBtn = document.getElementById('scanStop');
-    var fileInput = document.getElementById('scanFile');
-    var manualForm = document.getElementById('manualForm');
-    var manualKey = document.getElementById('manualKey');
+    var tap = document.getElementById('scanTap');
     var stream = null;
     var timer = null;
     var detector = null;
     var busy = false;
+    var starting = false;
     var preferredProject = new URLSearchParams(window.location.search).get('project') || '';
+    var cameraKey = 'helpsite-camera-allowed';
 
     function setStatus(text, kind) {
-        status.textContent = text;
+        status.textContent = text || '';
         status.dataset.kind = kind || '';
+    }
+
+    function rememberCamera() {
+        try { localStorage.setItem(cameraKey, '1'); } catch (error) {}
+    }
+
+    function cameraWasAllowed() {
+        try { return localStorage.getItem(cameraKey) === '1'; } catch (error) { return false; }
+    }
+
+    function showTap(text) {
+        tap.hidden = false;
+        tap.textContent = text;
+    }
+
+    function hideTap() {
+        tap.hidden = true;
     }
 
     function openTicket(raw) {
         var target = window.ticketTargetFromQr(raw, window.location.href);
         if (!target) {
-            setStatus('Этот QR-код не открывает заявку. Наведите камеру на наклейку оборудования.', 'error');
+            setStatus('Этот QR-код не открывает заявку.', 'error');
             return false;
         }
         if (!target.project && preferredProject) {
@@ -34,6 +49,7 @@
 
     function stopCamera() {
         busy = false;
+        starting = false;
         if (timer) {
             clearTimeout(timer);
             timer = null;
@@ -43,9 +59,6 @@
             stream = null;
         }
         video.srcObject = null;
-        video.hidden = true;
-        startBtn.hidden = false;
-        stopBtn.hidden = true;
     }
 
     function drawFrame() {
@@ -85,25 +98,47 @@
         timer = setTimeout(readFrame, 180);
     }
 
-    async function startCamera() {
+    async function cameraPermission() {
+        if (!navigator.permissions || !navigator.permissions.query) {
+            return cameraWasAllowed() ? 'granted' : 'prompt';
+        }
+        try {
+            var result = await navigator.permissions.query({ name: 'camera' });
+            return result.state;
+        } catch (error) {
+            return cameraWasAllowed() ? 'granted' : 'prompt';
+        }
+    }
+
+    async function startCamera(fromTap) {
+        if (starting || stream) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            setStatus('Этот браузер не даёт доступ к камере. Выберите фото QR-кода или введите ключ.', 'error');
+            setStatus('Этот браузер не даёт доступ к камере.', 'error');
             return;
         }
-        setStatus('Разрешите доступ к камере и наведите её на QR-код.', '');
+        starting = true;
+        hideTap();
+        setStatus('');
         try {
             stream = await navigator.mediaDevices.getUserMedia({
                 audio: false,
                 video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
             });
         } catch (error) {
-            setStatus('Камера недоступна. Можно выбрать фото QR-кода или ввести ключ вручную.', 'error');
+            starting = false;
+            stream = null;
+            var denied = error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError');
+            if (denied && !fromTap) {
+                showTap('Нажмите, чтобы включить камеру');
+                setStatus('');
+                return;
+            }
+            setStatus(denied ? 'Доступ к камере не выдан.' : 'Камера недоступна.', 'error');
+            if (denied) showTap('Нажмите, чтобы включить камеру');
             return;
         }
+        rememberCamera();
         video.srcObject = stream;
-        video.hidden = false;
-        startBtn.hidden = true;
-        stopBtn.hidden = false;
         try {
             await video.play();
         } catch (error) {}
@@ -114,46 +149,33 @@
                 detector = null;
             }
         }
-        setStatus('Наведите камеру на QR-код наклейки.', '');
+        starting = false;
+        setStatus('');
         readFrame();
     }
 
-    function decodeFile(file) {
-        if (!file) return;
-        var image = new Image();
-        var url = URL.createObjectURL(file);
-        image.onload = function () {
-            canvas.width = image.naturalWidth;
-            canvas.height = image.naturalHeight;
-            var context = canvas.getContext('2d', { willReadFrequently: true });
-            context.drawImage(image, 0, 0);
-            URL.revokeObjectURL(url);
-            var text = decodeImage(context.getImageData(0, 0, canvas.width, canvas.height));
-            if (!text || !openTicket(text)) {
-                setStatus('На фото не найден QR-код заявки. Снимите наклейку ближе и ровнее.', 'error');
-            }
-        };
-        image.onerror = function () {
-            URL.revokeObjectURL(url);
-            setStatus('Не удалось прочитать фото.', 'error');
-        };
-        image.src = url;
+    tap.addEventListener('click', function () {
+        startCamera(true);
+    });
+
+    window.addEventListener('pagehide', stopCamera);
+    window.addEventListener('pageshow', function () {
+        if (!stream) bootCamera();
+    });
+
+    async function bootCamera() {
+        var permission = await cameraPermission();
+        if (permission === 'denied') {
+            setStatus('Доступ к камере не выдан.', 'error');
+            showTap('Нажмите, чтобы включить камеру');
+            return;
+        }
+        if (permission === 'granted' || cameraWasAllowed()) {
+            startCamera(false);
+            return;
+        }
+        startCamera(false);
     }
 
-    startBtn.addEventListener('click', startCamera);
-    stopBtn.addEventListener('click', function () {
-        stopCamera();
-        setStatus('Сканирование остановлено.', '');
-    });
-    fileInput.addEventListener('change', function () {
-        decodeFile(fileInput.files && fileInput.files[0]);
-        fileInput.value = '';
-    });
-    manualForm.addEventListener('submit', function (event) {
-        event.preventDefault();
-        if (!openTicket(manualKey.value)) {
-            setStatus('Введите ключ с наклейки, например BZSO-10.', 'error');
-        }
-    });
-    window.addEventListener('pagehide', stopCamera);
+    bootCamera();
 })();
